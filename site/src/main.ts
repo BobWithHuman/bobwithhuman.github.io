@@ -9,6 +9,7 @@ import { Flip } from "gsap/Flip";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import Lenis from "lenis";
 import { hydrateIcons, q, reduced, still } from "./lib";
+import { ICON } from "./icons";
 import { initBurst, initCursor, initMagnets } from "./fx";
 import { heroScrollOut, initField, introAndHeadline } from "./hero";
 import { initDemo } from "./demo";
@@ -34,6 +35,15 @@ if (still) history.scrollRestoration = "manual";
 if (q.has("debug")) Object.assign(window, { ScrollTrigger, lenis });
 
 hydrateIcons();
+// The brew line's copy button: the command to the clipboard, a check for a moment.
+document.querySelectorAll<HTMLButtonElement>(".brew-copy").forEach((b) => {
+  const icon = b.innerHTML;
+  b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.parentElement!.querySelector("code")!.textContent!); } catch { return; }
+    b.classList.add("done"); b.innerHTML = ICON.check;
+    setTimeout(() => { b.classList.remove("done"); b.innerHTML = icon; }, 1400);
+  });
+});
 initChrome(lenis);
 initCursor();
 initMagnets();

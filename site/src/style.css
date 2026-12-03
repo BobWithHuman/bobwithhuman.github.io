@@ -248,6 +248,14 @@ h2 .r { color: var(--red); } h2 .b { color: var(--blue); }
 .dl-alt { margin-top: 14px; color: var(--mut); font-size: 13px; text-align: center; }
 .dl-alt a { color: var(--mut); text-decoration: underline; text-underline-offset: 3px; }
 .dl-alt a:hover { color: var(--fg); }
+.brew { display: flex; align-items: center; gap: 10px; width: min(780px, calc(100vw - 32px)); max-width: 100%; margin: 14px auto 0; padding: 8px 8px 8px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: #fff; font: 500 13px var(--mono); color: var(--fg); }
+.brew-p { color: var(--dim); user-select: none; }
+.brew code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.brew code::-webkit-scrollbar { display: none; }
+.brew-copy { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--mut); transition: background .2s, color .2s; }
+.brew-copy:hover { background: var(--bg-2); color: var(--fg); }
+.brew-copy svg { width: 15px; height: 15px; }
+.brew-copy.done { color: var(--blue); }
 footer { margin-top: 160px; padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
 footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
 footer a:hover { color: var(--fg); }

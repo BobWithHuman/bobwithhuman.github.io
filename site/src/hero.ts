@@ -147,7 +147,7 @@ export function introAndHeadline(onDone: () => void) {
     tl.call(() => split.revert(), [], 1.6);
     tl.from(split.chars, { yPercent: 120, rotate: 10, duration: 1.1, ease: "expo.out", stagger: .018 }, .05)
       .from(".l2", { opacity: 0, scale: .6, filter: "blur(18px)", duration: 1, ease: "expo.out" }, .45)
-      .from(["#sub", "#acts", "#hero-in .dl-alt", "#works"], { y: 30, opacity: 0, duration: .9, ease: "expo.out", stagger: .09 }, .65)
+      .from(["#sub", "#acts", "#hero-in .dl-alt", "#hero-in .brew", "#works"], { y: 30, opacity: 0, duration: .9, ease: "expo.out", stagger: .09 }, .65)
       .from(".scroll-cue", { opacity: 0, duration: .6 }, 1.2);
     words();
   };
