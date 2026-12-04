@@ -37,7 +37,7 @@ type Piece = {
 
 export function initGate() {
   const cv = $<HTMLCanvasElement>("#gcv"), tip = $("#gtip");
-  const logo = new Image(); logo.src = "favicon.svg";
+  const logo = new Image(); logo.src = "favicon.png";
   let ctx: CanvasRenderingContext2D, W = 0, H = 0;
   let GX = 0, GY = 0, FT = 0, FB = 0, FLOOR = 0, TX = 0, TY = 0, TW = 0, TH = 0, SX = 0;
   const CH = 26;

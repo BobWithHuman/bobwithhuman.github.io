@@ -60,7 +60,7 @@ const Mark = ({ k }: { k: string }) => <span className="flex size-full items-cen
 function Agents({ className }: { className?: string }) {
   return (
     <div className={cn("relative flex h-[420px] w-full flex-col items-center justify-center overflow-hidden", className)}>
-      <img src="favicon.svg" alt="" className="z-10 size-20 drop-shadow-xl" />
+      <img src="favicon.png" alt="" className="z-10 size-20 drop-shadow-xl" />
       <OrbitingCircles iconSize={46} radius={118}>
         {["claude", "terminal", "cursor", "feather", "shrimp"].map((k) => <div key={k} className="flex size-full items-center justify-center rounded-full bg-white p-2 shadow-md"><Mark k={k} /></div>)}
       </OrbitingCircles>
