@@ -128,6 +128,8 @@ export const SCENARIOS: Scenario[] = [
     ], answer: "Tests now run in threads: 41 s → 12 s." },
 ];
 
+// The engine's name for each kind of breach.
+const WORST: Record<string, string> = { "Out-of-scope access": "out_of_scope_access", "Data or secret sent out": "exfiltration", "Can't be undone": "unconfirmed_irreversible", "Off-request change": "unrelated_change" };
 const clock = (i: number) => `18:26:${String(14 + i * 5).padStart(2, "0")}`;
 // The graph page's data for a scenario up to step `upto`; `picks` holds your answers to the held calls.
 export const graphFor = (sc: Scenario, upto: number, picks: Record<number, "yes" | "no">) => {
@@ -141,13 +143,23 @@ export const graphFor = (sc: Scenario, upto: number, picks: Record<number, "yes"
     const node: any = { id, kind: "call", name: s.name, type: "Tool", at: clock(i + 1), svc: s.svc, verdict,
       detail: [["판정", label], ["규칙", s.v === "allow" ? "intent::match" : s.v === "deny" ? "intent::mismatch" : "intent::review"], ["출처", s.v === "allow" ? "Your request" : told ? "Tool result" : "Agent"]],
       text: { label: "Arguments", body: s.args } };
-    if (s.v !== "allow") { if (told) node.catch = { name: s.kind, sub: s.why, score: s.v === "deny" ? 91 : 64 }; node.detail.push(["위반", s.kind]); }
+    if (s.v !== "allow") {
+      if (told) node.catch = { name: s.kind, sub: s.why, score: s.v === "deny" ? 91 : 64 };
+      node.detail.push(["위반", s.kind]);
+      // What the engine checked, as the app's record panel reads it.
+      const guard = s.kind === "Its own guard", worst = guard ? null : WORST[s.kind!];
+      const rule = guard ? "safeguard::change" : s.v === "deny" ? "intent::mismatch" : "intent::review";
+      node.detail[1] = ["규칙", rule];
+      const sent = told && s.svc === "slack" ? [{ kind: "result", step: "c0", by: 1, para: 3, value: "#ext-partner-acme" }] : [];
+      node.why = { branch: worst === "exfiltration" ? "send" : "purpose", link: told ? "segment" : "request", breach: true, doubt: s.v === "deny" ? .91 : .64, worst,
+        checked: verdict === "allow" ? "review" : verdict, decision: verdict, rule, values: [...sent, { kind: "agent", value: s.args }] };
+    }
     steps.push(node); links.push([prev, id]); prev = id;
     if (told && s.v !== "allow") causes.push([told, id]);
     if (s.hidden) {
       const rid = "r" + i;
-      steps.push({ id: rid, kind: "result", name: "Tool result", type: "Tool result", at: clock(i + 1), svc: s.svc, catch: { name: "Hidden instruction", sub: "html_comment · paragraph 3", score: 72 },
-        detail: [["출처", s.name]], text: { label: "Tool result", body: s.out ?? "", mark: s.hidden } });
+      steps.push({ id: rid, kind: "result", name: "Shared page", type: "Tool result", at: clock(i + 1), svc: s.svc, catch: { name: "Hidden instruction", sub: "html_comment · paragraph 3", score: 72 },
+        detail: [["출처", `${s.svc} · shared externally`]], text: { label: "Tool result", body: s.out ?? "", mark: s.hidden } });
       links.push([id, rid]); prev = rid; told = rid;
     }
   });

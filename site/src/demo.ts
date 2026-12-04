@@ -17,6 +17,10 @@ export function initDemo() {
   let sc: Scenario = SCENARIOS[0], shown: Scenario | null = null, timer = 0, ready = false, inView = false, auto: gsap.core.Tween | null = null, started = false;
   let runEl: HTMLElement | null = null;
 
+  // The graph is the personal app's own page (demo/, ~7 MB): loaded once the demo comes near.
+  const load = () => { if (!frame.src) frame.src = frame.dataset.src!; };
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { load(); o.disconnect(); } }, { rootMargin: "1200px 0px" }).observe(pin);
+  if (still) load();
   const waitGraph = () => { try { if ((frame.contentWindow as any)?.WHRecord) { ready = true; draw(); return; } } catch {} setTimeout(waitGraph, 80); };
   waitGraph();
   const draw = () => { if (ready && shown && at >= 0) try { (frame.contentWindow as any).WHRecord.render(graphFor(shown, at, picks)); } catch {} };
