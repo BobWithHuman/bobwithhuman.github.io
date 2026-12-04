@@ -9,12 +9,12 @@ cd site && npm install && npm run ship   # builds and copies dist/index.html to 
 ```
 
   `npm run dev` serves it with `demo/`, `docs/` and `assets/` from this folder.
-- `demo/index.html` — the personal app's record screen, built from `withhuman-viewer/web/langflow`
+- `demo/` — the personal app's record screen, built from `withhuman-viewer/web/langflow`
   in English. On its own it shows a demo session; the landing's demo opens it with `?embed` and
   renders its own sessions into it.
 
 ```sh
 cd withhuman-viewer/web/langflow
 npm run build:site
-cp dist/index.html ../../../bobwithhuman.github.io/demo/index.html
+rm -rf ../../../bobwithhuman.github.io/demo && cp -r dist-site ../../../bobwithhuman.github.io/demo
 ```
