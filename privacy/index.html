@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보처리방침 · WithHuman</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.75 Pretendard, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 64px 24px 96px; }
+  h1 { font-size: 32px; line-height: 1.3; margin: 0 0 8px; letter-spacing: -0.02em; }
+  h2 { font-size: 20px; margin: 48px 0 12px; letter-spacing: -0.01em; }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  p, li { color: #333; }
+  ul { padding-left: 20px; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: #f3f3f3; padding: 1px 5px; border-radius: 4px; }
+  .meta { color: #777; font-size: 14px; }
+  hr { border: 0; border-top: 1px solid #eee; margin: 72px 0 0; }
+  a { color: #1f4fd8; }
+  nav { font-size: 14px; margin-bottom: 40px; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="/">WithHuman</a> · <a href="#en">English</a></nav>
+
+<h1>개인정보처리방침</h1>
+<p class="meta">시행일: 2026년 12월 6일</p>
+
+<p>이 방침은 WithHuman 앱(macOS·Windows·Linux용 개인 앱, 이하 "앱")이 어떤 정보를 다루는지 설명합니다. 앱은 BobWithHuman 팀이 만들어 오픈소스로 배포합니다.</p>
+
+<h2>1. 앱이 다루는 정보</h2>
+<p>앱은 사용자의 컴퓨터에서 돌아가는 AI 코딩 에이전트(Claude Code, Codex, Cursor 등)의 도구 호출을 기록하고 판정합니다. 이를 위해 다음 정보를 다룹니다.</p>
+<ul>
+  <li>에이전트에게 사용자가 입력한 요청</li>
+  <li>에이전트가 실행하려는 도구 호출과 그 인자(명령, 파일 경로, 주소 등), 도구 결과</li>
+  <li>작업 폴더 경로, 에이전트 종류, 세션 번호, 시각</li>
+  <li>WithHuman의 판정 결과(허용·확인·차단)와 그 근거</li>
+</ul>
+<p>앱은 이름, 이메일, 연락처 같은 신원 정보를 요구하지 않으며 계정을 만들지 않습니다. 광고, 분석 도구, 사용 통계 수집 기능이 없습니다.</p>
+
+<h2>2. 저장 위치</h2>
+<p>위 정보는 사용자의 컴퓨터 안에만 저장됩니다. 앱이 함께 설치하는 로컬 데이터베이스(PostgreSQL)와 앱 폴더에 들어 있으며, 데이터베이스 비밀번호와 판정 서비스 키는 운영체제의 자격 증명 저장소(macOS 키체인, Windows 자격 증명 관리자 등)에 보관됩니다. BobWithHuman 팀의 서버로 전송되지 않습니다.</p>
+
+<h2>3. 밖으로 보내는 경우</h2>
+<h3>판정 모델(선택)</h3>
+<p>사용자가 설정에서 판정 모델(Jev)을 켜고 키를 넣은 경우에만, 호출을 판정하는 데 필요한 내용(요청, 도구 호출과 인자, 관련 도구 결과의 일부)이 HTTPS로 판정 서비스에 전송됩니다.</p>
+<ul>
+  <li>Jev: TypeSafe가 운영하는 <code>api.typesafe.ai</code></li>
+  <li>JevStyle(체험용 무료 모델): <code>api.jevstyle.com</code></li>
+</ul>
+<p>이 전송에는 각 서비스의 개인정보처리방침이 적용됩니다. 판정 모델을 끄면 아무것도 보내지 않고 규칙만으로 판정합니다.</p>
+<h3>업데이트 확인</h3>
+<p>앱을 켤 때와 메뉴에서 업데이트를 확인할 때 GitHub Releases(<code>github.com</code>)에서 최신 버전 정보를 받습니다. 이때 GitHub에는 일반적인 다운로드 요청과 같은 정보(IP 주소 등)만 전달되며 기록 내용은 보내지 않습니다.</p>
+
+<h2>4. 보관 기간과 삭제</h2>
+<p>기록은 사용자가 지울 때까지 사용자의 컴퓨터에 남습니다. 앱 설정의 초기화 기능으로 기록, 설정, 에이전트에 연결한 훅을 모두 지울 수 있습니다. 초기화한 뒤 앱을 삭제하면 컴퓨터에 남는 것이 없습니다.</p>
+
+<h2>5. 제3자 제공</h2>
+<p>BobWithHuman 팀은 앱의 기록을 받지 않으므로 제3자에게 제공하지 않습니다. 3항의 판정 모델 전송은 사용자가 켠 경우에만 이루어집니다.</p>
+
+<h2>6. 아동</h2>
+<p>앱은 개발자용 도구이며 만 14세 미만 아동을 대상으로 하지 않습니다.</p>
+
+<h2>7. 변경</h2>
+<p>방침이 바뀌면 이 페이지에 새 시행일과 함께 게시합니다.</p>
+
+<h2>8. 문의</h2>
+<p>문의는 GitHub 이슈(<a href="https://github.com/BobWithHuman/withhuman-viewer/issues">github.com/BobWithHuman/withhuman-viewer/issues</a>)로 받습니다.</p>
+
+<hr>
+
+<h1 id="en" style="margin-top:72px">Privacy Policy</h1>
+<p class="meta">Effective: December 6, 2026</p>
+
+<p>This policy describes what the WithHuman app (the personal app for macOS, Windows and Linux, "the app") handles. The app is made and distributed as open source by the BobWithHuman team.</p>
+
+<h2>1. What the app handles</h2>
+<p>The app records and judges the tool calls of AI coding agents (Claude Code, Codex, Cursor and others) running on your computer. To do so it handles:</p>
+<ul>
+  <li>the requests you type to the agent</li>
+  <li>the tool calls the agent is about to make, their arguments (commands, file paths, addresses) and tool results</li>
+  <li>the working folder, the agent, the session id and times</li>
+  <li>WithHuman's verdicts (allow, review, deny) and their grounds</li>
+</ul>
+<p>The app asks for no name, email or contact details and creates no account. It contains no advertising, analytics or usage statistics.</p>
+
+<h2>2. Where it is stored</h2>
+<p>This information stays on your computer, in the local database (PostgreSQL) the app installs and in the app's folder; the database password and the judging service key are kept in the operating system's credential store (macOS Keychain, Windows Credential Manager and the like). Nothing is sent to the BobWithHuman team.</p>
+
+<h2>3. What leaves your computer</h2>
+<h3>Judging model (optional)</h3>
+<p>Only when you turn on the judging model (Jev) in settings and enter a key, what is needed to judge a call (the request, the tool call and its arguments, parts of related tool results) is sent over HTTPS to the judging service:</p>
+<ul>
+  <li>Jev: <code>api.typesafe.ai</code>, operated by TypeSafe</li>
+  <li>JevStyle (a free model for trying the app): <code>api.jevstyle.com</code></li>
+</ul>
+<p>That service's own privacy policy applies to what it receives. With the judging model off, nothing is sent and calls are judged by rules alone.</p>
+<h3>Update checks</h3>
+<p>When the app starts and when you check for updates from the menu, it fetches the latest version information from GitHub Releases (<code>github.com</code>). GitHub receives what any download request carries (such as your IP address); no record content is sent.</p>
+
+<h2>4. Retention and deletion</h2>
+<p>Records stay on your computer until you delete them. Resetting the app in its settings removes the records, the settings and the hooks it added to your agents; uninstalling after a reset leaves nothing behind.</p>
+
+<h2>5. Sharing</h2>
+<p>The BobWithHuman team never receives the app's records and so shares none with anyone. The judging model transfer in section 3 happens only when you turn it on.</p>
+
+<h2>6. Children</h2>
+<p>The app is a developer tool and is not directed at children under 14.</p>
+
+<h2>7. Changes</h2>
+<p>Changes to this policy are posted on this page with a new effective date.</p>
+
+<h2>8. Contact</h2>
+<p>Questions go to GitHub issues: <a href="https://github.com/BobWithHuman/withhuman-viewer/issues">github.com/BobWithHuman/withhuman-viewer/issues</a>.</p>
+</main>
+</body>
+</html>
