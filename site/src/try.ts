@@ -78,7 +78,7 @@ const setLang = (next: Lang, first = false) => {
   document.querySelectorAll<HTMLButtonElement>(".t-lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === lang));
   document.title = `WithHuman — ${t("demo")}`;
   list = scenarios(lang); ran = {}; shown = null; upto = -1; focus = undefined;
-  if (!first) { term.setList(list); const u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u); }
+  if (!first) { term.setList(list, lang); const u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u); }
   tt.textContent = `claude — ~/src/${list[term.sel].project}`;
   loadGraph(); paintRail();
 };

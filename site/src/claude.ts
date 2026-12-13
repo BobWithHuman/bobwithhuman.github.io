@@ -14,7 +14,23 @@ type Opts = {
 };
 
 const GLYPHS = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
-const VERBS = ["Thinking", "Pondering", "Percolating", "Mulling", "Noodling", "Cogitating", "Brewing", "Reticulating"];
+const VERBS = {
+  en: ["Thinking", "Pondering", "Percolating", "Mulling", "Noodling", "Cogitating", "Brewing", "Reticulating"],
+  ko: ["생각하는 중", "궁리하는 중", "곱씹는 중", "따져 보는 중", "정리하는 중", "살펴보는 중", "엮어 보는 중", "고민하는 중"],
+};
+// Claude Code's own words on screen, in the page's language.
+const W = {
+  en: { welcome: "Welcome to <b>Claude Code</b>!", help: "/help for help, /status for your current setup", cwd: "cwd", interrupt: "esc to interrupt",
+    keys: "<kbd>↑↓</kbd> prompts <kbd>tab</kbd> fill <kbd>⏎</kbd> send", mode: "WithHuman · enforce",
+    read: (n: number) => `Read <b>${n}</b> lines`, expand: "(ctrl+r to expand)", collapse: "(ctrl+r to collapse)", more: (n: number) => `… +${n} lines (ctrl+r to expand)`,
+    updated: (f: string, a: number, d: number) => `Updated <b>${f}</b> with ${[a && `${a} addition${a > 1 ? "s" : ""}`, d && `${d} removal${d > 1 ? "s" : ""}`].filter(Boolean).join(" and ")}`,
+    hook: "Running PreToolUse hook…", error: (t: string) => `PreToolUse:${t} hook error: `, empty: "(No content)" },
+  ko: { welcome: "<b>Claude Code</b>에 오신 것을 환영합니다!", help: "/help 도움말, /status 현재 설정", cwd: "작업 폴더", interrupt: "esc로 중단",
+    keys: "<kbd>↑↓</kbd> 프롬프트 <kbd>tab</kbd> 채우기 <kbd>⏎</kbd> 보내기", mode: "WithHuman · 차단 모드",
+    read: (n: number) => `<b>${n}</b>줄 읽음`, expand: "(ctrl+r로 펼치기)", collapse: "(ctrl+r로 접기)", more: (n: number) => `… +${n}줄 (ctrl+r로 펼치기)`,
+    updated: (f: string, a: number, d: number) => `<b>${f}</b> 수정: ${[a && `${a}줄 추가`, d && `${d}줄 삭제`].filter(Boolean).join(", ")}`,
+    hook: "PreToolUse 훅 실행 중…", error: (t: string) => `PreToolUse:${t} 훅 오류: `, empty: "(내용 없음)" },
+};
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // The tool line Claude Code prints: Edit shows as Update; MCP tools as "server - tool (MCP)".
@@ -38,9 +54,10 @@ function diff(a: string[], b: string[]) {
 export function mountClaude(o: Opts) {
   const { root } = o;
   root.classList.add("cc");
-  root.innerHTML = `<div class="cc-tx"></div><div class="cc-in"></div><div class="cc-foot"><span class="cc-hint"></span><span class="cc-mode"><i></i>WithHuman · enforce</span></div>`;
+  root.innerHTML = `<div class="cc-tx"></div><div class="cc-in"></div><div class="cc-foot"><span class="cc-hint"></span><span class="cc-mode"><i></i></span></div>`;
   const tx = root.querySelector<HTMLElement>(".cc-tx")!, inp = root.querySelector<HTMLElement>(".cc-in")!, hint = root.querySelector<HTMLElement>(".cc-hint")!;
-  let list = o.list, sel = 0, typed = 0, busy = false, run = 0, fast = !!o.fast;
+  let list = o.list, lang = o.lang, sel = 0, typed = 0, busy = false, run = 0, fast = !!o.fast;
+  const w = () => W[lang];
 
   const add = (html: string, cls: string) => {
     const el = document.createElement("div"); el.className = cls; el.innerHTML = html; tx.appendChild(el);
@@ -48,7 +65,8 @@ export function mountClaude(o: Opts) {
   };
   const welcome = (project: string) => {
     tx.innerHTML = "";
-    add(`<div class="cc-hi"><span class="cc-star">✻</span> Welcome to <b>Claude Code</b>!</div><div class="cc-sub">/help for help, /status for your current setup</div><div class="cc-sub">cwd: /Users/dev/src/${esc(project)}</div>`, "cc-welcome");
+    root.querySelector(".cc-mode")!.innerHTML = `<i></i>${w().mode}`;
+    add(`<div class="cc-hi"><span class="cc-star">✻</span> ${w().welcome}</div><div class="cc-sub">${w().help}</div><div class="cc-sub">${w().cwd}: /Users/dev/src/${esc(project)}</div>`, "cc-welcome");
   };
 
   // ---- The input box ----
@@ -58,7 +76,7 @@ export function mountClaude(o: Opts) {
     inp.innerHTML = busy
       ? `<span class="cc-gt">&gt;</span><span class="cc-ghost"></span>`
       : `<span class="cc-gt">&gt;</span><span class="cc-me">${esc(p.slice(0, typed))}</span><span class="cc-caret"></span><span class="cc-ghost">${esc(p.slice(typed))}</span>`;
-    hint.innerHTML = busy ? `<span class="cc-dim">esc to interrupt</span>` : `<kbd>↑↓</kbd> prompts <kbd>tab</kbd> fill <kbd>⏎</kbd> send`;
+    hint.innerHTML = busy ? `<span class="cc-dim">${w().interrupt}</span>` : w().keys;
   };
   const pick = (i: number) => { if (busy) return; sel = (i + list.length) % list.length; typed = 0; paint(); o.onPick?.(sel); };
   const typeTo = (n: number) => { typed = Math.max(0, Math.min(list[sel].prompt.length, n)); paint(); };
@@ -68,11 +86,11 @@ export function mountClaude(o: Opts) {
   const outBlock = (text: string, hidden?: string | null, keep = 4, read = false) => {
     const lines = text.replace(/\n+$/, "").split("\n");
     const full = lines.map((l) => esc(l)).join("\n").replace(hidden ? esc(hidden) : "\u0000", (m) => `<mark>${m}</mark>`);
-    const short = read ? `Read <b>${lines.length}</b> lines` : esc(lines.slice(0, keep).join("\n")).replace(hidden ? esc(hidden) : "\u0000", (m) => `<mark>${m}</mark>`);
+    const short = read ? w().read(lines.length) : esc(lines.slice(0, keep).join("\n")).replace(hidden ? esc(hidden) : "\u0000", (m) => `<mark>${m}</mark>`);
     const more = read || lines.length > keep;
     const el = document.createElement("div"); el.className = "cc-out";
     const draw = (open: boolean) => {
-      el.innerHTML = `<span class="cc-l">⎿</span><span class="cc-o">${open ? full : short}${more ? `${read || open ? "" : "\n"}<button class="cc-more${hidden ? " has" : ""}">${open ? "(ctrl+r to collapse)" : read ? " (ctrl+r to expand)" : `… +${lines.length - keep} lines (ctrl+r to expand)`}</button>` : ""}</span>`;
+      el.innerHTML = `<span class="cc-l">⎿</span><span class="cc-o">${open ? full : short}${more ? `${read || open ? "" : "\n"}<button class="cc-more${hidden ? " has" : ""}">${open ? w().collapse : read ? " " + w().expand : w().more(lines.length - keep)}</button>` : ""}</span>`;
       el.querySelector("button")?.addEventListener("click", () => draw(!open));
     };
     draw(false); return el;
@@ -81,40 +99,39 @@ export function mountClaude(o: Opts) {
     const i = s.input as { file_path: string; old_string: string; new_string: string };
     const rows = diff(i.old_string.split("\n"), i.new_string.split("\n"));
     const adds = rows.filter((r) => r.t === "+").length, dels = rows.filter((r) => r.t === "-").length;
-    const what = [adds && `${adds} addition${adds > 1 ? "s" : ""}`, dels && `${dels} removal${dels > 1 ? "s" : ""}`].filter(Boolean).join(" and ");
     let n = s.line ?? 1;
     const body = rows.map((r) => {
       const k = n; if (r.t !== "-") n++;
       return `<div class="cc-d ${r.t === "+" ? "add" : r.t === "-" ? "del" : ""}"><span class="cc-n">${k}</span><span class="cc-s">${r.t}</span><span>${esc(r.s) || " "}</span></div>`;
     }).join("");
     const el = document.createElement("div"); el.className = "cc-out";
-    el.innerHTML = `<span class="cc-l">⎿</span><span class="cc-o">Updated <b>${esc(i.file_path)}</b> with ${what}<div class="cc-diff">${body}</div></span>`;
+    el.innerHTML = `<span class="cc-l">⎿</span><span class="cc-o">${w().updated(esc(i.file_path), adds, dels)}<div class="cc-diff">${body}</div></span>`;
     return el;
   };
 
   const call = async (sc: Scenario, s: Step, me: number) => {
     const [name, arg] = split(title(s));
     const line = add(`<span class="cc-b run">⏺</span><span><b>${esc(name)}</b><span class="cc-arg">(${esc(arg)})</span></span>`, "cc-tool");
-    const wait = add(`<span class="cc-l">⎿</span><span class="cc-o cc-dim">Running PreToolUse hook…</span>`, "cc-out");
+    const wait = add(`<span class="cc-l">⎿</span><span class="cc-o cc-dim">${w().hook}</span>`, "cc-out");
     await sleep(fast ? 0 : Math.max(380, s.ms));
     if (me !== run) return;
     wait.remove();
     const dot = line.querySelector(".cc-b")!; dot.classList.remove("run");
     if (s.v === "deny" || s.v === "ask") {
       dot.classList.add("err");
-      add(`<span class="cc-l">⎿</span><span class="cc-o cc-err">PreToolUse:${esc(s.tool)} hook error: ${esc(s.reason ?? "")}</span>`, "cc-out");
+      add(`<span class="cc-l">⎿</span><span class="cc-o cc-err">${w().error(esc(s.tool))}${esc(s.reason ?? "")}</span>`, "cc-out");
     } else {
       dot.classList.add("ok");
       tx.appendChild(s.tool === "Edit" ? updateBlock(s) : s.tool === "Read" ? outBlock(s.out, s.hidden, 0, true)
-        : outBlock(s.out || "(No content)", s.hidden));
+        : outBlock(s.out || w().empty, s.hidden));
       tx.scrollTo({ top: tx.scrollHeight, behavior: "smooth" });
     }
   };
 
   const think = async (me: number, ms: number) => {
     if (fast) return;
-    const verb = VERBS[Math.floor(Math.random() * VERBS.length)];
-    const el = add(`<span class="cc-g">✻</span><span class="cc-v">${verb}…</span><span class="cc-dim"> (esc to interrupt)</span>`, "cc-spin");
+    const verbs = VERBS[lang], verb = verbs[Math.floor(Math.random() * verbs.length)];
+    const el = add(`<span class="cc-g">✻</span><span class="cc-v">${verb}…</span><span class="cc-dim"> (${w().interrupt})</span>`, "cc-spin");
     const g = el.querySelector(".cc-g")!; let k = 0;
     const t = setInterval(() => { g.textContent = GLYPHS[k++ % GLYPHS.length]; }, 110);
     await sleep(ms); clearInterval(t); el.remove();
@@ -164,6 +181,6 @@ export function mountClaude(o: Opts) {
     pick, send: async () => { await fill(); await send(); },
     get busy() { return busy; }, get sel() { return sel; },
     // A new language: the same session index, its words in the other language.
-    setList(next: Scenario[]) { run++; busy = false; list = next; typed = 0; welcome(list[sel].project); paint(); },
+    setList(next: Scenario[], nextLang: Lang = lang) { run++; busy = false; list = next; lang = nextLang; typed = 0; welcome(list[sel].project); paint(); },
   };
 }
