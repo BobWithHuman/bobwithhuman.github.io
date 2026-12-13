@@ -18,7 +18,7 @@ const T = { demo: ["Demo", "데모"], download: ["Download", "내려받기"] } a
 const t = (k: keyof typeof T) => T[k][lang === "en" ? 0 : 1];
 const $ = (id: string) => document.getElementById(id)!;
 
-const rail = $("rail"), frame = $("gframe") as HTMLIFrameElement, tt = $("tt"), coach = $("coach"), graph = $("graph");
+const rail = $("rail"), frame = $("gframe") as HTMLIFrameElement, tt = $("tt"), coach = $("coach"), graph = $("graph"), hole = $("hole");
 let list = scenarios(lang), shown: Scenario | null = null, upto = -1;
 // The call whose reason the app shows: the latest one stopped or noted, or one pressed in the terminal.
 let focus: number | undefined;
@@ -56,7 +56,15 @@ const ring = (el: Element | null) => {
   document.querySelectorAll(".t-ring").forEach((x) => x.classList.remove("t-ring"));
   el?.classList.add("t-ring");
 };
+// Everything but what to look at now dimmed: the tabs, the input, then the record.
+const target = () => stage === "pick" ? rail : stage === "send" ? document.querySelector(".cc-in") : stage === "done" ? graph : null;
 function place() {
+  const el = coach.hidden ? null : target();
+  hole.hidden = !el;
+  if (el) {
+    const r = el.getBoundingClientRect(), pad = stage === "done" ? 0 : 6;
+    Object.assign(hole.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+  }
   coach.className = `t-coach ${stage}`;
   if (stage === "pick") {
     const r = rail.getBoundingClientRect();
@@ -73,10 +81,8 @@ function show(next: Stage) {
   stage = next;
   // Nothing picked yet: the app stays out of sight, so the first thing to look at is the tabs.
   graph.classList.toggle("empty", next === "pick" && !shown);
-  // Picking: everything but the tabs dimmed.
-  rail.classList.toggle("t-spot", next === "pick");
   const sc = term.sel >= 0 ? list[term.sel] : shown, g = sc ? GUIDE[lang][sc.id] : null;
-  if (next === "run" || (next !== "pick" && !g)) { coach.hidden = true; ring(null); return; }
+  if (next === "run" || (next !== "pick" && !g)) { coach.hidden = true; ring(null); hole.hidden = true; return; }
   if (next === "pick") {
     coach.innerHTML = `<i class="t-arrow"></i><b>${ui().pick}</b>`;
     ring(null);
@@ -84,7 +90,7 @@ function show(next: Stage) {
     coach.innerHTML = `<i class="t-arrow"></i><span class="t-k">${ui().situation}</span><p>${esc(g!.before)}</p>`
       + `<div class="t-act"><span>${ui().sendHint}</span><button class="t-go">${ui().send}</button></div>`;
     coach.querySelector(".t-go")!.addEventListener("click", () => term.send());
-    ring(document.querySelector(".cc-in"));
+    ring(null);
   } else {
     coach.innerHTML = `<span class="t-k">${ui().result}</span><p>${esc(g!.after)}</p>`
       + `<div class="t-act"><span></span><button class="t-go">${ui().again}</button></div>`;
