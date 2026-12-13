@@ -71,7 +71,7 @@ const inApp = (els: Element[]): Box | null => {
 const nodes = (ids: string[]) => ids.flatMap((id) => [...(doc()?.querySelectorAll(`.react-flow__node[data-id$="-Tstep_${id}"]`) ?? [])]);
 
 // The walk through the record: where the instruction was, the calls stopped or noted, the reason.
-type TourStep = { text: string; box: () => Box | null; side: "below" | "left" };
+type TourStep = { text: string; box: () => Box | null; side: "below" | "left"; zoom?: string[] };
 let tour: TourStep[] = [], tk = 0;
 function tourOf(sc: Scenario): TourStep[] {
   const words = TOUR[lang][sc.id], calls = sc.app.steps.filter((x) => x.kind === "call").map((x) => x.id as string);
@@ -79,8 +79,9 @@ function tourOf(sc: Scenario): TourStep[] {
   const marked = sc.steps.map((x, i) => (x.v !== "allow" ? i : -1)).filter((i) => i >= 0);
   const from = sc.steps.find((x) => x.instructed && x.v !== "allow")?.cause?.step;
   const out: TourStep[] = [];
-  if (words.source && from != null) out.push({ text: words.source, box: () => inApp(nodes([calls[from]])), side: "below" });
-  out.push({ text: words.call, box: () => inApp(nodes(marked.map((i) => calls[i]))), side: "below" });
+  if (words.source && from != null) out.push({ text: words.source, box: () => inApp(nodes([calls[from]])), side: "below", zoom: [calls[from]] });
+  const hit = marked.map((i) => calls[i]);
+  out.push({ text: words.call, box: () => inApp(nodes(hit)), side: "below", zoom: hit });
   out.push({ text: words.panel, box: () => { const d = doc()?.querySelector("[data-testid=record-detail]"); const card = d?.firstElementChild; return card ? inApp([card]) : null; }, side: "left" });
   return out;
 }
@@ -122,7 +123,9 @@ function place() {
     Object.assign(coach.style, { left: `${left}px`, top: `${top}px`, bottom: "", width: `${w}px` });
   }
 }
-const again = () => { term.pick(-1); show("pick"); paintRail(); };
+// The canvas brought close to a part, or back to the whole session.
+const zoom = (steps: string[] | null) => { try { app()?.frame?.(steps); } catch {} };
+const again = () => { zoom(null); term.pick(-1); show("pick"); paintRail(); };
 function show(next: Stage) {
   stage = next;
   // Nothing picked yet: the app stays out of sight, so the first thing to look at is the tabs.
@@ -142,6 +145,7 @@ function show(next: Stage) {
       + `<div class="t-act"><button class="t-ghost">${ui().again}</button>${tour.length ? `<button class="t-go">${ui().how}</button>` : ""}</div>`;
     coach.querySelector(".t-ghost")!.addEventListener("click", again);
     coach.querySelector(".t-go")?.addEventListener("click", () => show("tour"));
+    zoom(null);
   } else {
     const last = tk === tour.length - 1;
     coach.innerHTML = `<span class="t-k">${tk + 1} / ${tour.length}</span><p>${esc(tour[tk].text)}</p>`
@@ -151,6 +155,14 @@ function show(next: Stage) {
     coach.querySelector(".t-go")!.addEventListener("click", () => { if (last) again(); else { tk++; show("tour"); } });
   }
   coach.hidden = false;
+  // A part brought close first; the card and the light follow once the canvas has moved.
+  if (next === "tour" && tour[tk].zoom) {
+    zoom(tour[tk].zoom!);
+    coach.style.visibility = "hidden"; hole.hidden = true;
+    setTimeout(() => { if (stage === "tour") { coach.style.visibility = ""; place(); } }, 560);
+    return;
+  }
+  coach.style.visibility = "";
   place();
 }
 addEventListener("resize", () => { if (!coach.hidden) place(); });
