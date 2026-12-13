@@ -6,6 +6,7 @@ import "./try.css";
 import "./claude.css";
 import { mountClaude } from "./claude";
 import { GUIDE, TOUR, UI } from "./guide";
+import { ICON } from "./icons";
 import { esc } from "./lib";
 import { appFor, scenarios, type Lang, type Ran, type Scenario } from "./recorded";
 
@@ -14,7 +15,7 @@ const stored = (() => { try { return localStorage.getItem("whLang"); } catch { r
 let lang: Lang = q.get("lang") === "ko" || q.get("lang") === "en" ? (q.get("lang") as Lang)
   : stored === "ko" || stored === "en" ? stored : navigator.language.startsWith("ko") ? "ko" : "en";
 
-const T = { demo: ["Demo", "데모"], download: ["Download", "내려받기"] } as const;
+const T = { demo: ["Demo", "데모"] } as const;
 const t = (k: keyof typeof T) => T[k][lang === "en" ? 0 : 1];
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -213,5 +214,6 @@ function setLang(next: Lang, first = false) {
   if (!first && was >= 0) term.pick(was);
 }
 document.querySelectorAll<HTMLButtonElement>(".t-lang button").forEach((b) => b.addEventListener("click", () => b.dataset.l !== lang && setLang(b.dataset.l as Lang)));
+document.getElementById("gh-ic")!.innerHTML = ICON.gh;
 setLang(lang, true);
 if (q.has("run")) { term.pick(+(q.get("run") || 0)); term.send(); }

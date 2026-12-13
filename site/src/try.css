@@ -16,12 +16,16 @@ button { font: inherit; color: inherit; }
 .t-sep { width: 1px; height: 18px; background: var(--line-2); }
 .t-name { font-weight: 600; }
 .t-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-/* Above the dimming, so the language can be changed at any step. */
-.t-lang { position: relative; z-index: 21; display: flex; padding: 2px; border: 1px solid var(--line-2); border-radius: 7px; background: #fff; }
+/* Above the dimming, so the language and the links work at any step. */
+.t-right { position: relative; z-index: 21; }
+.t-lang { display: flex; padding: 2px; border: 1px solid var(--line-2); border-radius: 7px; background: #fff; }
 .t-lang button { border: 0; background: none; padding: 3px 10px; border-radius: 5px; color: var(--mut); cursor: pointer; font-size: 13px; }
 .t-lang button.on { background: var(--fg); color: #fff; }
-.t-dl { padding: 6px 12px; border-radius: 7px; background: var(--blue); color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; }
-.t-dl:hover { background: #1557d6; }
+.t-link { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line-2); background: #fff; color: var(--fg); text-decoration: none; font-weight: 500; font-size: 13px; }
+.t-link:hover { background: var(--bg-2, #f3f2ef); }
+.t-gh { background: var(--fg); border-color: var(--fg); color: #fff; }
+.t-gh:hover { background: #2a2a2a; }
+.t-gh span { display: inline-flex; } .t-gh svg { width: 15px; height: 15px; }
 
 .t-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 12px; padding: 12px; }
 .t-tabs { display: flex; gap: 0; min-width: 0; margin-left: -6px; overflow-x: auto; scrollbar-width: none; }

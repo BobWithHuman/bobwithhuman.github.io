@@ -7,7 +7,6 @@ import { mountClaude } from "./claude";
 import { appFor, scenarios, type Scenario } from "./recorded";
 
 // Lucide maximize-2.
-const MAX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>`;
 
 export function initDemo() {
   const pin = $("#demo-pin"), win = $("#win"), term = $("#term"), frame = $<HTMLIFrameElement>("#gframe"), chips = $("#demo-chips");
@@ -24,8 +23,7 @@ export function initDemo() {
   const glow = () => { if (still) return; win.classList.remove("hit-b"); void win.offsetWidth; win.classList.add("hit-b"); };
 
   const paintChips = (sel: number) => {
-    chips.innerHTML = list.map((s, i) => `<button class="${i === sel ? "on" : ""}" data-i="${i}">${esc(s.label)}</button>`).join("")
-      + `<a class="full" href="try/?lang=en">${MAX}Full screen</a>`;
+    chips.innerHTML = list.map((s, i) => `<button class="${i === sel ? "on" : ""}" data-i="${i}">${esc(s.label)}</button>`).join("");
     $$<HTMLButtonElement>("button", chips).forEach((b) => b.addEventListener("click", () => { if (!cc.busy) { cc.pick(+b.dataset.i!); cc.send(); } }));
   };
   new IntersectionObserver((es) => (inView = es[0].isIntersecting), { threshold: .4 }).observe(win);
