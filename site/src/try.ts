@@ -41,7 +41,8 @@ const loadApp = () => {
   ready = false;
   // The app's side panel starts closed; it opens on the first call stopped.
   try { localStorage.setItem("withhuman.recordPanel.open", "0"); } catch {}
-  frame.src = `/demo/?follow&lang=${lang}`;
+  // The app's page asked for anew each visit; its files are named by their content, so they stay cached.
+  frame.src = `/demo/?follow&lang=${lang}&v=${Date.now()}`;
   const wait = () => { if (app()) { ready = true; if (shown) draw(); else idle(); } else setTimeout(wait, 80); };
   setTimeout(wait, 120);
 };
@@ -105,6 +106,10 @@ function place() {
   } else if (stage === "done") {
     const b = graph.getBoundingClientRect();
     Object.assign(coach.style, { left: `${b.left + 16}px`, top: "", bottom: `${innerHeight - b.bottom + 76}px`, width: `${Math.min(400, b.width - 32)}px` });
+  } else if (stage === "tour" && !r) {
+    // The part is not on screen: the card where the result was.
+    const b = graph.getBoundingClientRect();
+    Object.assign(coach.style, { left: `${b.left + 16}px`, top: "", bottom: `${innerHeight - b.bottom + 76}px`, width: "360px" });
   } else if (stage === "tour" && r) {
     const w = 360, h = coach.offsetHeight || 180, g = graph.getBoundingClientRect();
     let left: number, top: number;
