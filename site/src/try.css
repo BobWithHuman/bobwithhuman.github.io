@@ -16,7 +16,8 @@ button { font: inherit; color: inherit; }
 .t-sep { width: 1px; height: 18px; background: var(--line-2); }
 .t-name { font-weight: 600; }
 .t-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-.t-lang { display: flex; padding: 2px; border: 1px solid var(--line-2); border-radius: 7px; }
+/* Above the dimming, so the language can be changed at any step. */
+.t-lang { position: relative; z-index: 21; display: flex; padding: 2px; border: 1px solid var(--line-2); border-radius: 7px; background: #fff; }
 .t-lang button { border: 0; background: none; padding: 3px 10px; border-radius: 5px; color: var(--mut); cursor: pointer; font-size: 13px; }
 .t-lang button.on { background: var(--fg); color: #fff; }
 .t-dl { padding: 6px 12px; border-radius: 7px; background: var(--blue); color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; }

@@ -204,10 +204,13 @@ function setLang(next: Lang, first = false) {
   document.querySelectorAll<HTMLElement>("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t as keyof typeof T)));
   document.querySelectorAll<HTMLButtonElement>(".t-lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === lang));
   document.title = `WithHuman — ${t("demo")}`;
+  // The situation being looked at stays picked in the other language; a run in progress starts over.
+  const was = shown ? list.findIndex((x) => x.id === shown!.id) : term.sel;
   list = scenarios(lang); ran = {}; shown = null; upto = -1; focus = undefined;
   if (!first) { term.setList(list, lang); term.pick(-1); const u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u); }
   tt.textContent = "claude";
   loadApp(); paintRail(); show("pick");
+  if (!first && was >= 0) term.pick(was);
 }
 document.querySelectorAll<HTMLButtonElement>(".t-lang button").forEach((b) => b.addEventListener("click", () => b.dataset.l !== lang && setLang(b.dataset.l as Lang)));
 setLang(lang, true);

@@ -84,7 +84,8 @@ export function mountClaude(o: Opts) {
       : `<span class="cc-gt">&gt;</span><span class="cc-me">${esc(p.slice(0, typed))}</span><span class="cc-caret"></span><span class="cc-ghost">${esc(p.slice(typed))}</span>`;
     hint.innerHTML = busy ? `<span class="cc-dim">${w().interrupt}</span>` : w().keys;
   };
-  const pick = (i: number) => { if (busy) return; sel = i < 0 ? -1 : i % list.length; typed = 0; paint(); o.onPick?.(sel); };
+  // Where a session is kept to read, picking the next one opens a fresh terminal in its folder.
+  const pick = (i: number) => { if (busy) return; sel = i < 0 ? -1 : i % list.length; typed = 0; if (o.keep && sel >= 0) welcome(list[sel].project); paint(); o.onPick?.(sel); };
   const typeTo = (n: number) => { if (sel < 0) return; typed = Math.max(0, Math.min(list[sel].prompt.length, n)); paint(); };
   const fill = async () => { if (sel < 0) return; const p = list[sel].prompt; while (typed < p.length && !busy) { typeTo(typed + 2); await sleep(fast ? 0 : 14); } };
 
