@@ -151,7 +151,7 @@ export function mountClaude(o: Opts) {
       for (let i = 0; i < sc.steps.length; i++) {
         const s = sc.steps[i];
         await think(me, i ? 700 : 1300);
-        const say = (i === 0 ? `[의도] ${sc.intent}\n` : "") + s.say;
+        const say = s.say;
         add(`<span class="cc-b">⏺</span><span class="cc-txt">${esc(say)}</span>`, "cc-msg");
         await sleep(fast ? 0 : 380);
         await call(sc, s, me);
