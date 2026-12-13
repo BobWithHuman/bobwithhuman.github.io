@@ -80,9 +80,10 @@ function tourOf(sc: Scenario): TourStep[] {
   const from = sc.steps.find((x) => x.instructed && x.v !== "allow")?.cause?.step;
   const out: TourStep[] = [];
   if (words.source && from != null) out.push({ text: words.source, box: () => inApp(nodes([calls[from]])), side: "below", zoom: [calls[from]] });
-  const hit = marked.map((i) => calls[i]);
+  // Nothing stopped: the walk shows the calls that went through, and there is no reason to read.
+  const hit = marked.length ? marked.map((i) => calls[i]) : calls;
   out.push({ text: words.call, box: () => inApp(nodes(hit)), side: "below", zoom: hit });
-  out.push({ text: words.panel, box: () => { const d = doc()?.querySelector("[data-testid=record-detail]"); const card = d?.firstElementChild; return card ? inApp([card]) : null; }, side: "left" });
+  if (words.panel) out.push({ text: words.panel, box: () => { const d = doc()?.querySelector("[data-testid=record-detail]"); const card = d?.firstElementChild; return card ? inApp([card]) : null; }, side: "left" });
   return out;
 }
 
