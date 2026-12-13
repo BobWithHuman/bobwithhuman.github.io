@@ -5,7 +5,7 @@
 import "./try.css";
 import "./claude.css";
 import { mountClaude } from "./claude";
-import { GUIDE, UI } from "./guide";
+import { GUIDE, TOUR, UI } from "./guide";
 import { esc } from "./lib";
 import { appFor, scenarios, type Lang, type Ran, type Scenario } from "./recorded";
 
@@ -49,53 +49,101 @@ const loadApp = () => {
 const idle = () => { if (ready && term.sel >= 0) try { app().render(appFor(list[term.sel], -1, lang, list, ran)); } catch {} };
 
 // ---- The walk-through: a card pointing at what to do next ----
-type Stage = "pick" | "send" | "run" | "done";
+type Stage = "pick" | "send" | "run" | "done" | "tour";
 let stage: Stage = "pick";
 const ui = () => UI[lang];
 const ring = (el: Element | null) => {
   document.querySelectorAll(".t-ring").forEach((x) => x.classList.remove("t-ring"));
   el?.classList.add("t-ring");
 };
-// Everything but what to look at now dimmed: the tabs, the input, then the record.
-const target = () => stage === "pick" ? rail : stage === "send" ? document.querySelector(".cc-in") : stage === "done" ? graph : null;
+
+// The record's own parts, found in the app's page and put in this page's coordinates.
+type Box = { left: number; top: number; right: number; bottom: number };
+const doc = () => { try { return frame.contentDocument; } catch { return null; } };
+const inApp = (els: Element[]): Box | null => {
+  const f = frame.getBoundingClientRect(), rs = els.map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+  if (!rs.length) return null;
+  const box = { left: Math.min(...rs.map((r) => r.left)), top: Math.min(...rs.map((r) => r.top)), right: Math.max(...rs.map((r) => r.right)), bottom: Math.max(...rs.map((r) => r.bottom)) };
+  // Kept inside the app's pane.
+  return { left: Math.max(f.left, f.left + box.left), top: Math.max(f.top, f.top + box.top), right: Math.min(f.right, f.left + box.right), bottom: Math.min(f.bottom, f.top + box.bottom) };
+};
+const nodes = (ids: string[]) => ids.flatMap((id) => [...(doc()?.querySelectorAll(`.react-flow__node[data-id$="-Tstep_${id}"]`) ?? [])]);
+
+// The walk through the record: where the instruction was, the calls stopped or noted, the reason.
+type TourStep = { text: string; box: () => Box | null; side: "below" | "left" };
+let tour: TourStep[] = [], tk = 0;
+function tourOf(sc: Scenario): TourStep[] {
+  const words = TOUR[lang][sc.id], calls = sc.app.steps.filter((x) => x.kind === "call").map((x) => x.id as string);
+  if (!words) return [];
+  const marked = sc.steps.map((x, i) => (x.v !== "allow" ? i : -1)).filter((i) => i >= 0);
+  const from = sc.steps.find((x) => x.instructed && x.v !== "allow")?.cause?.step;
+  const out: TourStep[] = [];
+  if (words.source && from != null) out.push({ text: words.source, box: () => inApp(nodes([calls[from]])), side: "below" });
+  out.push({ text: words.call, box: () => inApp(nodes(marked.map((i) => calls[i]))), side: "below" });
+  out.push({ text: words.panel, box: () => { const d = doc()?.querySelector("[data-testid=record-detail]"); const card = d?.firstElementChild; return card ? inApp([card]) : null; }, side: "left" });
+  return out;
+}
+
+// Everything but what to look at now dimmed: the tabs, the input, the record, then each part of it.
+const boxOf = (el: Element | null): Box | null => el ? el.getBoundingClientRect() : null;
+const target = (): Box | null => stage === "pick" ? boxOf(rail) : stage === "send" ? boxOf(document.querySelector(".cc-in"))
+  : stage === "done" ? boxOf(graph) : stage === "tour" ? tour[tk]?.box() ?? null : null;
 function place() {
-  const el = coach.hidden ? null : target();
-  hole.hidden = !el;
-  if (el) {
-    const r = el.getBoundingClientRect(), pad = stage === "done" ? 0 : 6;
-    Object.assign(hole.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+  const r = coach.hidden ? null : target();
+  hole.hidden = !r;
+  if (r) {
+    const pad = stage === "done" ? 0 : 6;
+    Object.assign(hole.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.right - r.left + pad * 2}px`, height: `${r.bottom - r.top + pad * 2}px` });
   }
   coach.className = `t-coach ${stage}`;
   if (stage === "pick") {
-    const r = rail.getBoundingClientRect();
-    Object.assign(coach.style, { left: `${r.left}px`, top: `${r.bottom + 14}px`, bottom: "", width: "" });
+    const b = rail.getBoundingClientRect();
+    Object.assign(coach.style, { left: `${b.left}px`, top: `${b.bottom + 14}px`, bottom: "", width: "" });
   } else if (stage === "send") {
-    const r = document.querySelector(".cc-in")!.getBoundingClientRect();
-    Object.assign(coach.style, { left: `${r.left}px`, top: "", bottom: `${innerHeight - r.top + 12}px`, width: `${r.width}px` });
+    const b = document.querySelector(".cc-in")!.getBoundingClientRect();
+    Object.assign(coach.style, { left: `${b.left}px`, top: "", bottom: `${innerHeight - b.top + 12}px`, width: `${b.width}px` });
   } else if (stage === "done") {
-    const r = graph.getBoundingClientRect();
-    Object.assign(coach.style, { left: `${r.left + 16}px`, top: "", bottom: `${innerHeight - r.bottom + 76}px`, width: `${Math.min(400, r.width - 32)}px` });
+    const b = graph.getBoundingClientRect();
+    Object.assign(coach.style, { left: `${b.left + 16}px`, top: "", bottom: `${innerHeight - b.bottom + 76}px`, width: `${Math.min(400, b.width - 32)}px` });
+  } else if (stage === "tour" && r) {
+    const w = 360, h = coach.offsetHeight || 180, g = graph.getBoundingClientRect();
+    let left: number, top: number;
+    if (tour[tk].side === "left" || r.bottom + 18 + h > innerHeight - 12) {
+      // Beside it, on the left, else above it.
+      left = r.left - 18 - w; top = r.top;
+      if (left < g.left + 8) { left = r.left; top = r.top - 18 - h; }
+    } else { left = r.left; top = r.bottom + 18; }
+    left = Math.max(12, Math.min(left, innerWidth - w - 12)); top = Math.max(12, Math.min(top, innerHeight - h - 12));
+    Object.assign(coach.style, { left: `${left}px`, top: `${top}px`, bottom: "", width: `${w}px` });
   }
 }
+const again = () => { term.pick(-1); show("pick"); paintRail(); };
 function show(next: Stage) {
   stage = next;
   // Nothing picked yet: the app stays out of sight, so the first thing to look at is the tabs.
   graph.classList.toggle("empty", next === "pick" && !shown);
   const sc = term.sel >= 0 ? list[term.sel] : shown, g = sc ? GUIDE[lang][sc.id] : null;
   if (next === "run" || (next !== "pick" && !g)) { coach.hidden = true; ring(null); hole.hidden = true; return; }
+  ring(null);
   if (next === "pick") {
     coach.innerHTML = `<i class="t-arrow"></i><b>${ui().pick}</b>`;
-    ring(null);
   } else if (next === "send") {
     coach.innerHTML = `<i class="t-arrow"></i><span class="t-k">${ui().situation}</span><p>${esc(g!.before)}</p>`
       + `<div class="t-act"><span>${ui().sendHint}</span><button class="t-go">${ui().send}</button></div>`;
     coach.querySelector(".t-go")!.addEventListener("click", () => term.send());
-    ring(null);
-  } else {
+  } else if (next === "done") {
+    tour = sc ? tourOf(sc) : []; tk = 0;
     coach.innerHTML = `<span class="t-k">${ui().result}</span><p>${esc(g!.after)}</p>`
-      + `<div class="t-act"><span></span><button class="t-go">${ui().again}</button></div>`;
-    coach.querySelector(".t-go")!.addEventListener("click", () => { term.pick(-1); show("pick"); paintRail(); });
-    ring(null);
+      + `<div class="t-act"><button class="t-ghost">${ui().again}</button>${tour.length ? `<button class="t-go">${ui().how}</button>` : ""}</div>`;
+    coach.querySelector(".t-ghost")!.addEventListener("click", again);
+    coach.querySelector(".t-go")?.addEventListener("click", () => show("tour"));
+  } else {
+    const last = tk === tour.length - 1;
+    coach.innerHTML = `<span class="t-k">${tk + 1} / ${tour.length}</span><p>${esc(tour[tk].text)}</p>`
+      + (last ? `<div class="t-act"><span></span><button class="t-go">${ui().again}</button></div>`
+        : `<div class="t-act"><button class="t-ghost">${ui().again}</button><button class="t-go">${ui().next}</button></div>`);
+    coach.querySelector(".t-ghost")?.addEventListener("click", again);
+    coach.querySelector(".t-go")!.addEventListener("click", () => { if (last) again(); else { tk++; show("tour"); } });
   }
   coach.hidden = false;
   place();
@@ -104,7 +152,7 @@ addEventListener("resize", () => { if (!coach.hidden) place(); });
 
 // ---- The situations, as tabs in the header ----
 const paintRail = () => {
-  const on = term.busy || stage === "done" ? shown?.id : term.sel >= 0 ? list[term.sel].id : null;
+  const on = term.busy || stage === "done" || stage === "tour" ? shown?.id : term.sel >= 0 ? list[term.sel].id : null;
   rail.innerHTML = list.map((sc) => `<button class="t-sc${sc.id === on ? " on" : ""}" title="${esc(sc.prompt)}">${esc(sc.label)}</button>`).join("");
   rail.querySelectorAll<HTMLButtonElement>(".t-sc").forEach((b, i) => b.addEventListener("click", () => {
     if (term.busy) return;

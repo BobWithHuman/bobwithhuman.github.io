@@ -68,3 +68,6 @@ button { font: inherit; color: inherit; }
 .t-sc + .t-sc::before { content: ""; position: absolute; left: -4.5px; top: 50%; width: 1px; height: 14px; margin-top: -7px; background: var(--line-2); }
 .t-hole { position: fixed; z-index: 15; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(14,16,22,.52); pointer-events: none; transition: left .3s, top .3s, width .3s, height .3s; }
 .t-hole[hidden] { display: none; }
+.t-ghost { border: 0; background: none; padding: 6px 2px; color: var(--mut); font-size: 13px; cursor: pointer; }
+.t-ghost:hover { color: var(--fg); text-decoration: underline; }
+.t-coach.tour .t-k { color: var(--mut); }
