@@ -18,7 +18,6 @@
   <header class="t-top">
     <a class="t-brand" href="/" aria-label="WithHuman"><img src="/assets/logo.png" alt="" /></a>
     <span class="t-sep"></span>
-    <span class="t-name" data-t="demo"></span>
     <nav class="t-tabs" id="rail"></nav>
     <div class="t-right">
       <div class="t-lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="ko">한국어</button></div>
@@ -26,14 +25,15 @@
     </div>
   </header>
   <main class="t-main">
-    <section class="t-term">
+    <section class="t-term" id="term">
       <div class="t-tb"><span class="t-lights"><i></i><i></i><i></i></span><span class="t-tt" id="tt">claude</span></div>
       <div class="t-cc" id="cc"></div>
     </section>
-    <section class="t-graph">
+    <section class="t-graph" id="graph">
       <iframe id="gframe" title="WithHuman record"></iframe>
     </section>
   </main>
+  <div class="t-coach" id="coach" hidden></div>
   <script type="module" src="/src/try.ts"></script>
 </body>
 </html>

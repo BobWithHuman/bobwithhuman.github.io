@@ -13,6 +13,9 @@ type Opts = {
   keys?: () => boolean;                             // whether typing goes to this terminal now
   fast?: boolean;
   theme?: "dark" | "light";                         // Claude Code's dark theme, or its light one
+  start?: number;                                   // the prompt picked at first; -1 none
+  keep?: boolean;                                   // after a run, nothing picked (else the next prompt)
+  onDone?: (sc: Scenario) => void;                  // a run ended
 };
 
 const GLYPHS = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
@@ -59,7 +62,7 @@ export function mountClaude(o: Opts) {
   if (o.theme === "light") root.classList.add("cc-light");
   root.innerHTML = `<div class="cc-tx"></div><div class="cc-in"></div><div class="cc-foot"><span class="cc-hint"></span><span class="cc-mode"><i></i></span></div>`;
   const tx = root.querySelector<HTMLElement>(".cc-tx")!, inp = root.querySelector<HTMLElement>(".cc-in")!, hint = root.querySelector<HTMLElement>(".cc-hint")!;
-  let list = o.list, lang = o.lang, sel = 0, typed = 0, busy = false, run = 0, fast = !!o.fast;
+  let list = o.list, lang = o.lang, sel = o.start ?? 0, typed = 0, busy = false, run = 0, fast = !!o.fast;
   const w = () => W[lang];
 
   const add = (html: string, cls: string) => {
@@ -74,16 +77,16 @@ export function mountClaude(o: Opts) {
 
   // ---- The input box ----
   const paint = () => {
-    const p = list[sel].prompt;
+    const p = sel < 0 ? "" : list[sel].prompt;
     inp.classList.toggle("off", busy);
     inp.innerHTML = busy
       ? `<span class="cc-gt">&gt;</span><span class="cc-ghost"></span>`
       : `<span class="cc-gt">&gt;</span><span class="cc-me">${esc(p.slice(0, typed))}</span><span class="cc-caret"></span><span class="cc-ghost">${esc(p.slice(typed))}</span>`;
     hint.innerHTML = busy ? `<span class="cc-dim">${w().interrupt}</span>` : w().keys;
   };
-  const pick = (i: number) => { if (busy) return; sel = (i + list.length) % list.length; typed = 0; paint(); o.onPick?.(sel); };
-  const typeTo = (n: number) => { typed = Math.max(0, Math.min(list[sel].prompt.length, n)); paint(); };
-  const fill = async () => { const p = list[sel].prompt; while (typed < p.length && !busy) { typeTo(typed + 2); await sleep(fast ? 0 : 14); } };
+  const pick = (i: number) => { if (busy) return; sel = i < 0 ? -1 : i % list.length; typed = 0; paint(); o.onPick?.(sel); };
+  const typeTo = (n: number) => { if (sel < 0) return; typed = Math.max(0, Math.min(list[sel].prompt.length, n)); paint(); };
+  const fill = async () => { if (sel < 0) return; const p = list[sel].prompt; while (typed < p.length && !busy) { typeTo(typed + 2); await sleep(fast ? 0 : 14); } };
 
   // ---- One tool call: the line, the hook's wait, then its output or the hook's error ----
   const outBlock = (text: string, hidden?: string | null, keep = 4, read = false) => {
@@ -143,7 +146,7 @@ export function mountClaude(o: Opts) {
   };
 
   const send = async () => {
-    if (busy) return;
+    if (busy || sel < 0) return;
     const sc = list[sel], me = ++run;
     busy = true; typed = 0; paint();
     welcome(sc.project);
@@ -164,29 +167,33 @@ export function mountClaude(o: Opts) {
       add(`<span class="cc-b">⏺</span><span class="cc-txt">${esc(sc.answer)}</span>`, "cc-msg");
       o.onStep?.(sc, sc.steps.length);
     } catch { return; }
-    busy = false; sel = (sel + 1) % list.length; paint(); o.onPick?.(sel);
+    const done = list[sel];
+    busy = false; sel = o.keep ? -1 : (sel + 1) % list.length; typed = 0; paint();
+    if (!o.keep) o.onPick?.(sel);
+    o.onDone?.(done);
   };
 
   addEventListener("keydown", (e) => {
     if (o.keys && !o.keys()) return;
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input,textarea")) return;
     if (busy) return;
+    if (sel < 0) { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); pick(e.key === "ArrowUp" ? list.length - 1 : 0); } return; }
     if (e.key === "Enter") { e.preventDefault(); typed < list[sel].prompt.length ? fill().then(send) : send(); }
     else if (e.key === "Tab") { e.preventDefault(); fill(); }
-    else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); pick(sel + (e.key === "ArrowUp" ? -1 : 1)); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); pick((sel + (e.key === "ArrowUp" ? -1 : 1) + list.length) % list.length); }
     else if (e.key === "Backspace") { e.preventDefault(); typeTo(typed - 1); }
     else if (e.key.length === 1 && e.key !== " ") { e.preventDefault(); typeTo(typed + 1 + (Math.random() < .3 ? 1 : 0)); }
     else if (e.key === " " && typed > 0) { e.preventDefault(); typeTo(typed + 1); }
   });
   inp.addEventListener("click", () => { if (!busy) fill(); });
 
-  welcome(list[0].project); paint();
+  welcome(sel < 0 ? "" : list[sel].project); paint();
   return {
-    pick, send: async () => { await fill(); await send(); },
+    pick, fill, send: async () => { await fill(); await send(); },
     // A session already in the record, drawn whole at once (opened from the app's list).
     replay: async () => { const was = fast; fast = true; typed = list[sel].prompt.length; await send(); fast = was; },
     get busy() { return busy; }, get sel() { return sel; },
     // A new language: the same session index, its words in the other language.
-    setList(next: Scenario[], nextLang: Lang = lang) { run++; busy = false; list = next; lang = nextLang; typed = 0; welcome(list[sel].project); paint(); },
+    setList(next: Scenario[], nextLang: Lang = lang) { run++; busy = false; list = next; lang = nextLang; typed = 0; welcome(sel < 0 ? "" : list[sel].project); paint(); },
   };
 }

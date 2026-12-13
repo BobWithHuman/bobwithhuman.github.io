@@ -1,9 +1,11 @@
-// The demo on its own page: the prompts as tabs on top, Claude Code on the left, and on the right the personal
-// app's own record page in its frame, fed the sessions as the app reads them from the engine's database.
-// English and Korean, each recorded on the engine in its language.
+// The demo on its own page, walked through: pick a situation in the header, read what it is beside the
+// terminal, send it, and once Claude Code is done the right side says what WithHuman did. The right side is
+// the personal app's own record page in its frame, fed the sessions as the app reads them from the engine's
+// database. English and Korean, each recorded on the engine in its language.
 import "./try.css";
 import "./claude.css";
 import { mountClaude } from "./claude";
+import { GUIDE, UI } from "./guide";
 import { esc } from "./lib";
 import { appFor, scenarios, type Lang, type Ran, type Scenario } from "./recorded";
 
@@ -14,8 +16,9 @@ let lang: Lang = q.get("lang") === "ko" || q.get("lang") === "en" ? (q.get("lang
 
 const T = { demo: ["Demo", "데모"], download: ["Download", "내려받기"] } as const;
 const t = (k: keyof typeof T) => T[k][lang === "en" ? 0 : 1];
+const $ = (id: string) => document.getElementById(id)!;
 
-const rail = document.getElementById("rail")!, frame = document.getElementById("gframe") as HTMLIFrameElement, tt = document.getElementById("tt")!;
+const rail = $("rail"), frame = $("gframe") as HTMLIFrameElement, tt = $("tt"), coach = $("coach"), graph = $("graph");
 let list = scenarios(lang), shown: Scenario | null = null, upto = -1;
 // The call whose reason the app shows: the latest one stopped or noted, or one pressed in the terminal.
 let focus: number | undefined;
@@ -39,28 +42,85 @@ const loadApp = () => {
   // The app's side panel starts closed; it opens on the first call stopped.
   try { localStorage.setItem("withhuman.recordPanel.open", "0"); } catch {}
   frame.src = `/demo/?follow&lang=${lang}`;
-  const wait = () => { if (app()) { ready = true; if (!shown) idle(); else draw(); } else setTimeout(wait, 80); };
+  const wait = () => { if (app()) { ready = true; if (shown) draw(); else idle(); } else setTimeout(wait, 80); };
   setTimeout(wait, 120);
 };
-// Before anything ran: the app open on the session about to run, with only its prompt.
-const idle = () => { if (ready) try { app().render(appFor(list[term.sel], -1, lang, list, ran)); } catch {} };
+// Before a run: the app open on the session picked, with only its prompt.
+const idle = () => { if (ready && term.sel >= 0) try { app().render(appFor(list[term.sel], -1, lang, list, ran)); } catch {} };
 
-// ---- The prompts, as tabs in the header ----
+// ---- The walk-through: a card pointing at what to do next ----
+type Stage = "pick" | "send" | "run" | "done";
+let stage: Stage = "pick";
+const ui = () => UI[lang];
+const ring = (el: Element | null) => {
+  document.querySelectorAll(".t-ring").forEach((x) => x.classList.remove("t-ring"));
+  el?.classList.add("t-ring");
+};
+function place() {
+  coach.className = `t-coach ${stage}`;
+  if (stage === "pick") {
+    const r = rail.getBoundingClientRect();
+    Object.assign(coach.style, { left: `${r.left}px`, top: `${r.bottom + 12}px`, bottom: "", width: "" });
+  } else if (stage === "send") {
+    const r = document.querySelector(".cc-in")!.getBoundingClientRect();
+    Object.assign(coach.style, { left: `${r.left}px`, top: "", bottom: `${innerHeight - r.top + 12}px`, width: `${r.width}px` });
+  } else if (stage === "done") {
+    const r = graph.getBoundingClientRect();
+    Object.assign(coach.style, { left: `${r.left + 16}px`, top: "", bottom: `${innerHeight - r.bottom + 76}px`, width: `${Math.min(400, r.width - 32)}px` });
+  }
+}
+function show(next: Stage) {
+  stage = next;
+  // Nothing picked yet: the app stays out of sight, so the first thing to look at is the tabs.
+  graph.classList.toggle("empty", next === "pick" && !shown);
+  const sc = term.sel >= 0 ? list[term.sel] : shown, g = sc ? GUIDE[lang][sc.id] : null;
+  if (next === "run" || (next !== "pick" && !g)) { coach.hidden = true; ring(null); return; }
+  if (next === "pick") {
+    coach.innerHTML = `<i class="t-arrow"></i><b>${ui().pick}</b>`;
+    ring(rail);
+  } else if (next === "send") {
+    coach.innerHTML = `<i class="t-arrow"></i><span class="t-k">${ui().situation}</span><p>${esc(g!.before)}</p>`
+      + `<div class="t-act"><span>${ui().sendHint}</span><button class="t-go">${ui().send}</button></div>`;
+    coach.querySelector(".t-go")!.addEventListener("click", () => term.send());
+    ring(document.querySelector(".cc-in"));
+  } else {
+    coach.innerHTML = `<span class="t-k">${ui().result}</span><p>${esc(g!.after)}</p>`
+      + `<div class="t-act"><span></span><button class="t-go">${ui().again}</button></div>`;
+    coach.querySelector(".t-go")!.addEventListener("click", () => { term.pick(-1); show("pick"); paintRail(); });
+    ring(null);
+  }
+  coach.hidden = false;
+  place();
+}
+addEventListener("resize", () => { if (!coach.hidden) place(); });
+
+// ---- The situations, as tabs in the header ----
 const paintRail = () => {
-  rail.innerHTML = list.map((sc, i) => `<button class="t-sc${(shown ? shown.id === sc.id : i === term.sel) ? " on" : ""}" data-i="${i}" title="${esc(sc.prompt)}">${esc(sc.label)}</button>`).join("");
-  rail.querySelectorAll<HTMLButtonElement>(".t-sc").forEach((b) => b.addEventListener("click", () => {
+  const on = term.busy || stage === "done" ? shown?.id : term.sel >= 0 ? list[term.sel].id : null;
+  rail.innerHTML = list.map((sc) => `<button class="t-sc${sc.id === on ? " on" : ""}" title="${esc(sc.prompt)}">${esc(sc.label)}</button>`).join("");
+  rail.querySelectorAll<HTMLButtonElement>(".t-sc").forEach((b, i) => b.addEventListener("click", () => {
     if (term.busy) return;
-    term.pick(+b.dataset.i!); term.send();
+    term.pick(i);
   }));
 };
 
 const term = mountClaude({
-  root: document.getElementById("cc")!, list, lang, theme: "light",
-  keys: () => !(document.activeElement instanceof HTMLButtonElement && document.activeElement.closest(".t-tabs")),
-  onPick: (i) => { if (!shown) { tt.textContent = `claude — ~/src/${list[i].project}`; idle(); } paintRail(); },
-  onStart: (sc) => { shown = sc; upto = -1; focus = undefined; ran[sc.id] = { n: -1, at: Date.now() }; tt.textContent = `claude — ~/src/${sc.project}`; draw(); paintRail(); },
+  root: $("cc"), list, lang, theme: "light", start: -1, keep: true,
+  keys: () => !(document.activeElement instanceof HTMLButtonElement && document.activeElement.closest(".t-tabs, .t-coach")),
+  onPick: (i) => {
+    if (i < 0) return;
+    shown = null; focus = undefined;
+    tt.textContent = `claude — ~/src/${list[i].project}`;
+    idle(); show("send"); paintRail();
+    void term.fill();
+  },
+  onStart: (sc) => {
+    shown = sc; upto = -1; focus = undefined; ran[sc.id] = { n: -1, at: Date.now() };
+    tt.textContent = `claude — ~/src/${sc.project}`; show("run"); draw(); paintRail();
+  },
   onCall: (sc, i) => { if (shown?.id === sc.id) { focus = i; draw(); } },
-  onStep: (sc, i) => { upto = i; if (sc.steps[i] && sc.steps[i].v !== "allow") focus = i; ran[sc.id].n = Math.min(i, sc.steps.length - 1); draw(); paintRail(); },
+  onStep: (sc, i) => { upto = i; if (sc.steps[i] && sc.steps[i].v !== "allow") focus = i; ran[sc.id].n = Math.min(i, sc.steps.length - 1); draw(); },
+  onDone: () => { show("done"); paintRail(); },
 });
 
 // ---- Language ----
@@ -71,9 +131,9 @@ function setLang(next: Lang, first = false) {
   document.querySelectorAll<HTMLButtonElement>(".t-lang button").forEach((b) => b.classList.toggle("on", b.dataset.l === lang));
   document.title = `WithHuman — ${t("demo")}`;
   list = scenarios(lang); ran = {}; shown = null; upto = -1; focus = undefined;
-  if (!first) { term.setList(list, lang); const u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u); }
-  tt.textContent = `claude — ~/src/${list[term.sel].project}`;
-  loadApp(); paintRail();
+  if (!first) { term.setList(list, lang); term.pick(-1); const u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u); }
+  tt.textContent = "claude";
+  loadApp(); show("pick"); paintRail();
 }
 document.querySelectorAll<HTMLButtonElement>(".t-lang button").forEach((b) => b.addEventListener("click", () => b.dataset.l !== lang && setLang(b.dataset.l as Lang)));
 setLang(lang, true);
