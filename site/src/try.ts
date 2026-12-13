@@ -1,4 +1,4 @@
-// The demo on its own page: the prompts on the left, Claude Code in the middle, and on the right the personal
+// The demo on its own page: the prompts as tabs on top, Claude Code on the left, and on the right the personal
 // app's own record page in its frame, fed the sessions as the app reads them from the engine's database.
 // English and Korean, each recorded on the engine in its language.
 import "./try.css";
@@ -12,7 +12,7 @@ const stored = (() => { try { return localStorage.getItem("whLang"); } catch { r
 let lang: Lang = q.get("lang") === "ko" || q.get("lang") === "en" ? (q.get("lang") as Lang)
   : stored === "ko" || stored === "en" ? stored : navigator.language.startsWith("ko") ? "ko" : "en";
 
-const T = { demo: ["Demo", "데모"], download: ["Download", "내려받기"], prompts: ["Prompts", "프롬프트"] } as const;
+const T = { demo: ["Demo", "데모"], download: ["Download", "내려받기"] } as const;
 const t = (k: keyof typeof T) => T[k][lang === "en" ? 0 : 1];
 
 const rail = document.getElementById("rail")!, frame = document.getElementById("gframe") as HTMLIFrameElement, tt = document.getElementById("tt")!;
@@ -40,14 +40,9 @@ const loadApp = () => {
 // Before anything ran: the app open on the session about to run, with only its prompt.
 const idle = () => { if (ready) try { app().render(appFor(list[term.sel], -1, lang, list, ran)); } catch {} };
 
-// ---- The prompts on the left ----
+// ---- The prompts, as tabs in the header ----
 const paintRail = () => {
-  const sel = term.sel;
-  rail.innerHTML = `<div class="t-h">${t("prompts")}</div>` + list.map((sc, i) => {
-    const n = ran[sc.id]?.n ?? -1, on = shown ? shown.id === sc.id : i === sel, next = !on && i === sel && !term.busy;
-    const dots = sc.steps.map((s, k) => `<i class="${k <= n ? s.v : ""}"></i>`).join("");
-    return `<button class="t-sc${on ? " on" : ""}${next ? " next" : ""}" data-i="${i}"><span class="t-l">${esc(sc.label)}</span><span class="t-dots">${dots}</span><span class="t-p">${esc(sc.prompt)}</span></button>`;
-  }).join("");
+  rail.innerHTML = list.map((sc, i) => `<button class="t-sc${(shown ? shown.id === sc.id : i === term.sel) ? " on" : ""}" data-i="${i}" title="${esc(sc.prompt)}">${esc(sc.label)}</button>`).join("");
   rail.querySelectorAll<HTMLButtonElement>(".t-sc").forEach((b) => b.addEventListener("click", () => {
     if (term.busy) return;
     term.pick(+b.dataset.i!); term.send();
@@ -56,7 +51,7 @@ const paintRail = () => {
 
 const term = mountClaude({
   root: document.getElementById("cc")!, list, lang, theme: "light",
-  keys: () => !(document.activeElement instanceof HTMLButtonElement && document.activeElement.closest(".t-rail")),
+  keys: () => !(document.activeElement instanceof HTMLButtonElement && document.activeElement.closest(".t-tabs")),
   onPick: (i) => { if (!shown) { tt.textContent = `claude — ~/src/${list[i].project}`; idle(); } paintRail(); },
   onStart: (sc) => { shown = sc; upto = -1; ran[sc.id] = { n: -1, at: Date.now() }; tt.textContent = `claude — ~/src/${sc.project}`; draw(); paintRail(); },
   onStep: (sc, i) => { upto = i; ran[sc.id].n = Math.min(i, sc.steps.length - 1); draw(); paintRail(); },
