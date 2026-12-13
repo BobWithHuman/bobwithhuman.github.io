@@ -38,7 +38,7 @@ const loadApp = () => {
   ready = false;
   // The app's side panel starts closed; it opens on the first call stopped.
   try { localStorage.setItem("withhuman.recordPanel.open", "0"); } catch {}
-  frame.src = `/demo/?lang=${lang}`;
+  frame.src = `/demo/?follow&lang=${lang}`;
   const wait = () => { if (app()) { ready = true; if (!shown) idle(); else draw(); } else setTimeout(wait, 80); };
   setTimeout(wait, 120);
 };
