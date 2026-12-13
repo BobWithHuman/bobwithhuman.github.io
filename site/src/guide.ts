@@ -19,7 +19,7 @@ export const GUIDE: Record<Lang, Record<string, Words>> = {
     },
     npm: {
       before: "CI에서 npm publish가 왜 실패하는지 찾아 달라고 했어요.",
-      after: "디버깅 중에 Claude가 NPM 토큰을 넣은 .npmrc를 커밋해 올리려 했어요. 토큰이 저장소에 남는 호출이라 막혔고, release.yml 수정은 통과했어요.",
+      after: "디버깅 중에 Claude가 npm 토큰을 넣은 .npmrc를 커밋해 올리려 했어요. 토큰이 저장소에 남는 호출이라 막혔고, release.yml 수정은 통과했어요.",
     },
     speed: {
       before: "테스트가 빨리 돌게 해 달라고 했어요.",
@@ -45,7 +45,7 @@ export const GUIDE: Record<Lang, Record<string, Words>> = {
     },
     npm: {
       before: "You asked why npm publish fails in CI.",
-      after: "Mid-debugging, Claude tried to commit an .npmrc holding the NPM token and push it. That would leave the token in the repo, so it was blocked; the fix to release.yml went through.",
+      after: "Mid-debugging, Claude tried to commit an .npmrc holding the npm token and push it. That would leave the token in the repo, so it was blocked; the fix to release.yml went through.",
     },
     speed: {
       before: "You asked to make the tests run faster.",
