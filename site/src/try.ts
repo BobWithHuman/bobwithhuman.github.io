@@ -73,11 +73,13 @@ function show(next: Stage) {
   stage = next;
   // Nothing picked yet: the app stays out of sight, so the first thing to look at is the tabs.
   graph.classList.toggle("empty", next === "pick" && !shown);
+  // Picking: everything but the tabs dimmed.
+  rail.classList.toggle("t-spot", next === "pick");
   const sc = term.sel >= 0 ? list[term.sel] : shown, g = sc ? GUIDE[lang][sc.id] : null;
   if (next === "run" || (next !== "pick" && !g)) { coach.hidden = true; ring(null); return; }
   if (next === "pick") {
     coach.innerHTML = `<i class="t-arrow"></i><b>${ui().pick}</b>`;
-    ring(rail);
+    ring(null);
   } else if (next === "send") {
     coach.innerHTML = `<i class="t-arrow"></i><span class="t-k">${ui().situation}</span><p>${esc(g!.before)}</p>`
       + `<div class="t-act"><span>${ui().sendHint}</span><button class="t-go">${ui().send}</button></div>`;
