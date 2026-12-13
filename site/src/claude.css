@@ -62,3 +62,5 @@
 .cc-light .cc-mode { color: #1f6bff; } .cc-light .cc-mode i { background: #1f6bff; }
 .cc-light { scrollbar-color: #d4d4d4 transparent; }
 .cc-light .cc-tx { scrollbar-color: #d4d4d4 transparent; }
+.cc-pick { cursor: pointer; border-radius: 4px; }
+.cc-pick:hover { background: rgba(127,127,127,.1); }

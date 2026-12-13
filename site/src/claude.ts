@@ -9,6 +9,7 @@ type Opts = {
   onPick?: (i: number) => void;
   onStep?: (sc: Scenario, i: number) => void;      // a call has its answer (i = steps.length: the turn ended)
   onStart?: (sc: Scenario) => void;
+  onCall?: (sc: Scenario, i: number) => void;      // a call's line pressed
   keys?: () => boolean;                             // whether typing goes to this terminal now
   fast?: boolean;
   theme?: "dark" | "light";                         // Claude Code's dark theme, or its light one
@@ -111,9 +112,10 @@ export function mountClaude(o: Opts) {
     return el;
   };
 
-  const call = async (sc: Scenario, s: Step, me: number) => {
+  const call = async (sc: Scenario, s: Step, me: number, i: number) => {
     const [name, arg] = split(title(s));
     const line = add(`<span class="cc-b run">⏺</span><span><b>${esc(name)}</b><span class="cc-arg">(${esc(arg)})</span></span>`, "cc-tool");
+    if (o.onCall) { line.classList.add("cc-pick"); line.addEventListener("click", () => o.onCall!(sc, i)); }
     const wait = add(`<span class="cc-l">⎿</span><span class="cc-o cc-dim">${w().hook}</span>`, "cc-out");
     await sleep(fast ? 0 : Math.max(380, s.ms));
     if (me !== run) return;
@@ -154,7 +156,7 @@ export function mountClaude(o: Opts) {
         const say = s.say;
         add(`<span class="cc-b">⏺</span><span class="cc-txt">${esc(say)}</span>`, "cc-msg");
         await sleep(fast ? 0 : 380);
-        await call(sc, s, me);
+        await call(sc, s, me, i);
         if (me !== run) return;
         o.onStep?.(sc, i);
       }
