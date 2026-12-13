@@ -120,7 +120,7 @@ export function mountClaude(o: Opts) {
     const line = add(`<span class="cc-b run">⏺</span><span><b>${esc(name)}</b><span class="cc-arg">(${esc(arg)})</span></span>`, "cc-tool");
     if (o.onCall) { line.classList.add("cc-pick"); line.addEventListener("click", () => o.onCall!(sc, i)); }
     const wait = add(`<span class="cc-l">⎿</span><span class="cc-o cc-dim">${w().hook}</span>`, "cc-out");
-    await sleep(fast ? 0 : Math.max(380, s.ms));
+    await sleep(fast ? 0 : Math.max(1300, s.ms));
     if (me !== run) return;
     wait.remove();
     const dot = line.querySelector(".cc-b")!; dot.classList.remove("run");
@@ -155,15 +155,18 @@ export function mountClaude(o: Opts) {
     try {
       for (let i = 0; i < sc.steps.length; i++) {
         const s = sc.steps[i];
-        await think(me, i ? 700 : 1300);
+        await think(me, i ? 1800 : 2200);
         const say = s.say;
         add(`<span class="cc-b">⏺</span><span class="cc-txt">${esc(say)}</span>`, "cc-msg");
-        await sleep(fast ? 0 : 380);
+        await sleep(fast ? 0 : 1100);
         await call(sc, s, me, i);
         if (me !== run) return;
         o.onStep?.(sc, i);
+        // Time to read what came back; longer when the hook stopped it.
+        await sleep(fast ? 0 : s.v === "deny" || s.v === "ask" ? 2600 : 1400);
+        if (me !== run) return;
       }
-      await think(me, 900);
+      await think(me, 1800);
       add(`<span class="cc-b">⏺</span><span class="cc-txt">${esc(sc.answer)}</span>`, "cc-msg");
       o.onStep?.(sc, sc.steps.length);
     } catch { return; }
