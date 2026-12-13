@@ -341,3 +341,12 @@ main > section > .wrap { width: 100%; }
 .pane-labels svg { width: 15px; height: 15px; color: var(--blue); }
 .win .panes { height: clamp(400px, calc(100svh - 360px), 600px); }
 @media (max-width: 960px) { .pane-labels { display: none; } }
+
+/* The demo's prompts under the window, and the way to the full-screen demo */
+.demo-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; }
+.demo-chips button { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line-2); background: var(--bg-1); color: var(--mut); font: 500 13px var(--sans); cursor: pointer; transition: color .15s, border-color .15s; }
+.demo-chips button:hover { color: var(--fg); border-color: rgba(20,18,15,.3); }
+.demo-chips button.on { color: var(--fg); border-color: var(--fg); }
+.demo-chips .full { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 7px; background: var(--fg); color: #fff; font: 600 13px var(--sans); text-decoration: none; }
+.demo-chips .full svg { width: 14px; height: 14px; }
+.demo-chips .full:hover { background: #2a2a2a; }

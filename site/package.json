@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "ship": "vite build && cp dist/index.html ../index.html",
+    "ship": "vite build && cp dist/index.html ../index.html && vite build --config vite.try.config.ts && mkdir -p ../try && cp dist-try/try.html ../try/index.html",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WithHuman — Demo</title>
+  <meta name="description" content="Claude Code with WithHuman, on sessions recorded on the real engine." />
+  <meta property="og:title" content="WithHuman — Demo" />
+  <meta property="og:image" content="https://bobwithhuman.github.io/assets/og.png" />
+  <meta name="theme-color" content="#0f1013" />
+  <link rel="icon" href="/favicon.png?v=3" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+</head>
+<body>
+  <header class="t-top">
+    <a class="t-brand" href="/" aria-label="WithHuman"><img src="/assets/logo.png" alt="" /></a>
+    <span class="t-sep"></span>
+    <span class="t-name" data-t="demo"></span>
+    <div class="t-right">
+      <div class="t-lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="ko">한국어</button></div>
+      <a class="t-dl" id="dl" href="https://github.com/BobWithHuman/withhuman-core/releases/latest" data-t="download"></a>
+    </div>
+  </header>
+  <main class="t-main">
+    <aside class="t-rail" id="rail"></aside>
+    <section class="t-term">
+      <div class="t-tb"><span class="t-lights"><i></i><i></i><i></i></span><span class="t-tt" id="tt">claude</span></div>
+      <div class="t-cc" id="cc"></div>
+    </section>
+    <section class="t-graph">
+      <iframe id="gframe" title="WithHuman record"></iframe>
+    </section>
+  </main>
+  <script type="module" src="/src/try.ts"></script>
+</body>
+</html>
