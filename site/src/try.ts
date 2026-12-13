@@ -60,7 +60,7 @@ function place() {
   coach.className = `t-coach ${stage}`;
   if (stage === "pick") {
     const r = rail.getBoundingClientRect();
-    Object.assign(coach.style, { left: `${r.left}px`, top: `${r.bottom + 12}px`, bottom: "", width: "" });
+    Object.assign(coach.style, { left: `${r.left}px`, top: `${r.bottom + 14}px`, bottom: "", width: "" });
   } else if (stage === "send") {
     const r = document.querySelector(".cc-in")!.getBoundingClientRect();
     Object.assign(coach.style, { left: `${r.left}px`, top: "", bottom: `${innerHeight - r.top + 12}px`, width: `${r.width}px` });
@@ -135,7 +135,7 @@ function setLang(next: Lang, first = false) {
   list = scenarios(lang); ran = {}; shown = null; upto = -1; focus = undefined;
   if (!first) { term.setList(list, lang); term.pick(-1); const u = new URL(location.href); u.searchParams.set("lang", lang); history.replaceState(null, "", u); }
   tt.textContent = "claude";
-  loadApp(); show("pick"); paintRail();
+  loadApp(); paintRail(); show("pick");
 }
 document.querySelectorAll<HTMLButtonElement>(".t-lang button").forEach((b) => b.addEventListener("click", () => b.dataset.l !== lang && setLang(b.dataset.l as Lang)));
 setLang(lang, true);
