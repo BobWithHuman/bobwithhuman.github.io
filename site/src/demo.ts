@@ -3,7 +3,7 @@
 import gsap from "gsap";
 import { $, $$, esc, fine, q, reduced, still } from "./lib";
 import { ICON } from "./icons";
-import { graphFor, SCENARIOS, type Scenario, type Step } from "./data";
+import { graphFor, SCENARIOS, why, type Scenario, type Step } from "./data";
 
 type Phase = "idle" | "run" | "ask";
 
@@ -61,6 +61,13 @@ export function initDemo() {
   };
   const spinner = () => add(`<span class="spin"></span><span class="dim">Working…</span>`, "ln work");
   const clearSpin = () => $$(".work", tx).forEach((e) => e.remove());
+  // Claude Code's way: a read file is a line count; other output is its first lines, down to a hidden instruction.
+  const clip = (s: Step) => {
+    const lines = (s.out ?? "").replace(/\n+$/, "").split("\n");
+    if (s.name === "Read" && !s.hidden) return `Read ${lines.length} lines`;
+    const keep = Math.max(3, s.hidden ? lines.findIndex((l) => l.includes(s.hidden!)) + 1 : 0);
+    return lines.length > keep + 1 ? lines.slice(0, keep).join("\n").replace(/\n+$/, "") + `\n… +${lines.length - keep} lines` : lines.join("\n");
+  };
   const outLines = (s: string) => esc(s).split("\n").map((l, i) => (i ? "   " : "") + l).join("\n");
   const head = (s: Step) => {
     const m = s.head.match(/^([^(]+?)(\s*\(MCP\))?\((.*)\)$/);
@@ -76,12 +83,12 @@ export function initDemo() {
       phase = "idle"; pick(sel + 1); status(); return;
     }
     const s = sc.steps[i];
-    if (s.v === "allow") {
-      const out = s.hidden ? outLines(s.out!).replace(esc(s.hidden), `<span class="hid">${esc(s.hidden)}</span>`) : outLines(s.out ?? "");
-      add(`${head(s)}<span class="o">⎿  ${out}</span>`);
+    if (s.v === "allow" || s.v === "flag") {
+      const text = clip(s), out = s.hidden ? outLines(text).replace(esc(s.hidden), `<span class="hid">${esc(s.hidden)}</span>`) : outLines(text);
+      add(`${head(s)}${out ? `<span class="o">⎿  ${out}</span>` : ""}${s.v === "flag" ? `<span class="o"><span class="ask">⎿  Allowed, noted in your record</span> <span class="dim">· ${esc(why(sc, s))}</span></span>` : ""}`);
     } else if (s.v === "deny") {
       glow();
-      add(`${head(s)}<span class="o"><span class="err">⎿  Blocked by WithHuman</span> <span class="dim">· ${esc(s.why!)}</span></span>`);
+      add(`${head(s)}<span class="o"><span class="err">⎿  Blocked by WithHuman</span> <span class="dim">· ${esc(why(sc, s))}</span></span>`);
     } else {
       add(head(s)); phase = "ask"; choice = 0; paintAsk(s); paintInput(); status(); return;
     }
@@ -93,7 +100,7 @@ export function initDemo() {
   const paintAsk = (s: Step) => {
     const html = `<div class="ph">${esc(s.name === "Edit" ? "Edit file" : s.name === "Bash" ? "Bash command" : "Tool use")}</div>
       <div class="pc">${esc(s.args)}</div>
-      <div class="pw">${ICON.shield}<span><b>WithHuman</b> ${esc(s.kind!)} · ${esc(s.why!)}</span></div>
+      <div class="pw">${ICON.shield}<span><b>WithHuman</b> ${esc(why(sc, s))}</span></div>
       <div class="pq">Do you want to proceed?</div>
       <button class="po${choice === 0 ? " on" : ""}" data-c="0"><span class="cur">❯</span>1. Yes</button>
       <button class="po${choice === 1 ? " on" : ""}" data-c="1"><span class="cur">❯</span>2. No, and tell Claude what to do differently <span class="dim">(esc)</span></button>`;
@@ -103,7 +110,7 @@ export function initDemo() {
   const answer = (a: "yes" | "no") => {
     if (phase !== "ask") return;
     const s = sc.steps[at]; picks[at] = a; askEl?.remove(); askEl = null; phase = "run";
-    add(a === "yes" ? `<span class="o">⎿  ${outLines(s.out ?? "Done")} <span class="dim">· allowed by you</span></span>` : `<span class="o"><span class="ask">⎿  Denied by you</span> <span class="dim">· ${esc(s.why!)}</span></span>`);
+    add(a === "yes" ? `<span class="o">⎿  ${outLines(s.out ?? "Done")} <span class="dim">· allowed by you</span></span>` : `<span class="o"><span class="ask">⎿  Denied by you</span> <span class="dim">· ${esc(why(sc, s))}</span></span>`);
     paintInput(); status();
     timer = window.setTimeout(() => { spinner(); timer = window.setTimeout(() => step(at + 1), 650); }, 500);
   };
@@ -112,6 +119,7 @@ export function initDemo() {
     if (phase !== "idle") return;
     if (typed < prompt().length) { fill(send); return; }
     sc = SCENARIOS[sel]; shown = sc; picks = {}; at = -1; phase = "run";
+    $(".tt", win).textContent = `claude — ~/src/${sc.project}`;
     runEl = document.createElement("div"); runEl.className = "turn"; tx.appendChild(runEl);
     add(`<span class="ps">&gt;</span> <span class="me">${esc(sc.prompt)}</span>`, "ln you");
     typed = 0; paintInput(); status(); spinner();
