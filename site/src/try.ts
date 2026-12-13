@@ -15,7 +15,7 @@ const stored = (() => { try { return localStorage.getItem("whLang"); } catch { r
 let lang: Lang = q.get("lang") === "ko" || q.get("lang") === "en" ? (q.get("lang") as Lang)
   : stored === "ko" || stored === "en" ? stored : navigator.language.startsWith("ko") ? "ko" : "en";
 
-const T = { demo: ["Demo", "데모"] } as const;
+const T = { demo: ["Demo", "데모"], home: ["Landing page", "랜딩 페이지"] } as const;
 const t = (k: keyof typeof T) => T[k][lang === "en" ? 0 : 1];
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -215,5 +215,6 @@ function setLang(next: Lang, first = false) {
 }
 document.querySelectorAll<HTMLButtonElement>(".t-lang button").forEach((b) => b.addEventListener("click", () => b.dataset.l !== lang && setLang(b.dataset.l as Lang)));
 document.getElementById("gh-ic")!.innerHTML = ICON.gh;
+document.getElementById("home-ic")!.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
 setLang(lang, true);
 if (q.has("run")) { term.pick(+(q.get("run") || 0)); term.send(); }

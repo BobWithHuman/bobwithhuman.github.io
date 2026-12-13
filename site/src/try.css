@@ -23,9 +23,7 @@ button { font: inherit; color: inherit; }
 .t-lang button.on { background: var(--fg); color: #fff; }
 .t-link { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line-2); background: #fff; color: var(--fg); text-decoration: none; font-weight: 500; font-size: 13px; }
 .t-link:hover { background: var(--bg-2, #f3f2ef); }
-.t-gh { background: var(--fg); border-color: var(--fg); color: #fff; }
-.t-gh:hover { background: #2a2a2a; }
-.t-gh span { display: inline-flex; } .t-gh svg { width: 15px; height: 15px; }
+.t-link span:empty { display: none; } .t-link span[id] { display: inline-flex; } .t-link svg { width: 15px; height: 15px; }
 
 .t-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 12px; padding: 12px; }
 .t-tabs { display: flex; gap: 0; min-width: 0; margin-left: -6px; overflow-x: auto; scrollbar-width: none; }
