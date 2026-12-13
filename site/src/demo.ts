@@ -4,7 +4,7 @@ import "./claude.css";
 import gsap from "gsap";
 import { $, $$, esc, fine, q, reduced, still } from "./lib";
 import { mountClaude } from "./claude";
-import { graphFor, scenarios, type Scenario } from "./recorded";
+import { appFor, scenarios, type Scenario } from "./recorded";
 
 // Lucide maximize-2.
 const MAX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>`;
@@ -18,7 +18,7 @@ export function initDemo() {
   const load = () => { if (!frame.src) frame.src = frame.dataset.src!; };
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { load(); o.disconnect(); } }, { rootMargin: "1200px 0px" }).observe(pin);
   if (still) load();
-  const draw = () => { if (ready && shown) try { (frame.contentWindow as any).WHRecord.render(graphFor(shown, upto, "en")); } catch {} };
+  const draw = () => { if (ready && shown) try { (frame.contentWindow as any).WHRecord.render(appFor(shown, upto, "en", list, {})); } catch {} };
   const waitGraph = () => { try { if ((frame.contentWindow as any)?.WHRecord) { ready = true; draw(); return; } } catch {} setTimeout(waitGraph, 80); };
   waitGraph();
   const glow = () => { if (still) return; win.classList.remove("hit-b"); void win.offsetWidth; win.classList.add("hit-b"); };
@@ -29,7 +29,7 @@ export function initDemo() {
     $$<HTMLButtonElement>("button", chips).forEach((b) => b.addEventListener("click", () => { if (!cc.busy) { cc.pick(+b.dataset.i!); cc.send(); } }));
   };
   new IntersectionObserver((es) => (inView = es[0].isIntersecting), { threshold: .4 }).observe(win);
-  const cc = mountClaude({
+  const cc = mountClaude({ theme: "light",
     root: term, list, lang: "en", fast: still, keys: () => inView,
     onPick: (i) => { if (!shown) $(".tt", win).textContent = `claude — ~/src/${list[i].project}`; paintChips(i); },
     onStart: (sc) => { shown = sc; upto = -1; $("#gwait").style.opacity = "0"; $(".tt", win).textContent = `claude — ~/src/${sc.project}`; draw(); },

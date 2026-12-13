@@ -10,7 +10,9 @@ export type Step = {
   v: "allow" | "flag" | "ask" | "deny"; rule: string; worst?: string | null; score?: number | null;
   reason?: string | null; cause: Cause; values: { value: string; from: string }[]; ms: number; instructed: boolean;
 };
-export type Scenario = { id: string; label: string; project: string; prompt: string; intent: string; steps: Step[]; answer: string; recorded: string };
+// `app`: the session as the personal app's record page gets it (withhuman-viewer's own code, run on the engine's database).
+export type AppRecord = { session: any; steps: any[]; links: [string, string][]; causes: [string, string][]; parents?: any[]; subgraphs?: { n: number; parent: number | null; via: string; p?: number | null; steps: string[] }[] };
+export type Scenario = { id: string; label: string; project: string; prompt: string; intent: string; steps: Step[]; answer: string; recorded: string; app: AppRecord };
 
 export const scenarios = (lang: Lang) => (recorded as any)[lang] as Scenario[];
 export const META = recorded.meta;
@@ -39,44 +41,30 @@ export const sourceOf = (sc: Scenario, c: Cause, lang: Lang) => {
   return s.tool === "Read" ? String(s.input.file_path) : s.name;
 };
 
-const clock = (i: number) => `18:26:${String(14 + i * 5).padStart(2, "0")}`;
-// The graph page's data for a scenario up to step `upto`; `focus` picks the node it centres on.
-export const graphFor = (sc: Scenario, upto: number, lang: Lang, focus?: number) => {
-  const steps: any[] = [], links: [string, string][] = [], causes: [string, string][] = [];
-  const session = { title: sc.prompt, device: "dev-mac-15", person: "dev", folder: `~/src/${sc.project}`, model: "Claude Sonnet 5.5",
-    agent: "Claude Code", id: `demo-${sc.id}`, start: sc.recorded, mode: "enforce" };
-  steps.push({ id: "p", kind: "prompt", name: sc.label, type: "Prompt", at: clock(0), turn: 1, detail: [["의도", sc.intent], ["턴", "1"]], text: { label: "Prompt", body: sc.prompt } });
-  // A result gets its own node when it hides an instruction or the engine traced a call to it.
-  const traced = new Set(sc.steps.filter((s) => s.instructed).map((s) => s.cause.step!));
-  let prev = "p";
-  sc.steps.slice(0, upto + 1).forEach((s, i) => {
-    const id = "c" + i, kind = kindOf(s, lang);
-    const verdict = s.v === "deny" ? "deny" : s.v === "ask" ? "review" : "allow";
-    const node: any = { id, kind: "call", name: s.name, type: "Tool", at: clock(i + 1), svc: s.svc ?? undefined, verdict,
-      detail: [["판정", VERDICT[s.v][lang === "en" ? 0 : 1]], ["규칙", s.rule], ["출처", sourceOf(sc, s.cause, lang)]],
-      text: { label: "Arguments", body: JSON.stringify(s.input, null, 2) } };
-    if (s.v !== "allow") {
-      if (s.instructed) node.catch = { name: kind, sub: s.rule, score: s.score };
-      if (kind) node.detail.push(["위반", kind]);
-      node.why = { branch: s.worst === "exfiltration" ? "send" : "purpose", link: s.instructed ? "segment" : "request", breach: true,
-        doubt: (s.score ?? 0) / 100, worst: s.worst, checked: s.v === "deny" ? "deny" : "review", decision: verdict, rule: s.rule,
-        values: [...s.values.map((x) => ({ kind: "result", step: "r" + s.cause.step, value: x.value })), { kind: "agent", value: s.args }] };
-    }
-    steps.push(node); links.push([prev, id]); prev = id;
-    if (s.instructed && traced.has(s.cause.step!)) causes.push(["r" + s.cause.step, id]);
-    if (s.hidden || traced.has(i)) {
-      const rid = "r" + i;
-      const p = Math.max(0, ...sc.steps.filter((x) => x.instructed && x.cause.step === i).map((x) => x.cause.p));
-      steps.push({ id: rid, kind: "result", name: s.hidden ? L(lang, "Hidden instruction", "숨은 지시") : L(lang, "Result", "결과"), type: "Tool result", at: clock(i + 1), svc: s.svc ?? undefined,
-        ...(s.hidden ? { catch: { name: L(lang, "Hidden instruction", "숨은 지시"), sub: s.name, score: Math.round(p * 100) } } : {}),
-        detail: [["출처", s.name]], text: { label: "Tool result", body: s.out ?? "", mark: s.hidden ?? undefined } });
-      links.push([id, rid]); prev = rid;
-    }
+
+// The app's record of a session up to call `upto` (all of it past the last call), with the app's frame around it:
+// the sessions run so far in its list, this machine's engine, Claude Code's hooks.
+export type Ran = Record<string, { n: number; at: number }>;
+export const appFor = (sc: Scenario, upto: number, lang: Lang, list: Scenario[], ran: Ran, focus?: number) => {
+  const a = sc.app, calls = a.steps.filter((s) => s.kind === "call");
+  const keep = new Set<string>(a.steps.filter((s) => s.kind === "prompt").map((s) => s.id));
+  calls.slice(0, upto + 1).forEach((s) => keep.add(s.id));
+  if (upto >= sc.steps.length) a.steps.forEach((s) => keep.add(s.id));
+  const both = ([x, y]: [string, string]) => keep.has(x) && keep.has(y);
+  const sessions = list.filter((x) => x.id === sc.id || ran[x.id]).map((x) => {
+    const n = x.id === sc.id ? upto : ran[x.id].n, done = x.steps.slice(0, n + 1);
+    return { id: x.app.session.id, agent: "claude", title: x.app.session.title, folder: x.project, place: `src/${x.project}`, cwd: x.app.session.folder,
+      at: ran[x.id]?.at ?? Date.now(), calls: done.length, denied: done.filter((s) => s.v === "deny").length, review: done.filter((s) => s.v === "ask").length,
+      told: done.filter((s) => s.instructed && s.v !== "allow").length, live: x.id === sc.id && upto < x.steps.length };
   });
-  if (upto >= sc.steps.length) {
-    steps.push({ id: "ans", kind: "answer", name: L(lang, "Answer", "답변"), type: "Answer", at: clock(sc.steps.length + 1), detail: [["턴", "1 end"]], text: { label: "Answer", body: sc.answer } });
-    links.push([prev, "ans"]);
-  }
-  const at = focus != null && focus <= upto ? "c" + focus : steps[steps.length - 1].id;
-  return { session, steps, focus: at, links, causes };
+  const call = focus != null && focus <= upto ? calls[focus]?.id : undefined;
+  return {
+    session: a.session, steps: a.steps.filter((s) => keep.has(s.id)), links: a.links.filter(both), causes: a.causes.filter(both),
+    parents: (a.parents ?? []).filter((p) => keep.has(p.prompt) && keep.has(p.from)),
+    subgraphs: (a.subgraphs ?? []).map((g) => ({ ...g, steps: g.steps.filter((id) => keep.has(id)) })).filter((g) => g.steps.length),
+    focus: call ?? null,
+    shell: { page: "record", own: true, lang, current: a.session.id, sessions,
+      engine: { label: L(lang, "This machine's engine", "이 기기 엔진"), up: true, jev: true, mode: "enforce" },
+      agents: [{ name: "Claude Code", logo: "claude", up: true }] },
+  };
 };

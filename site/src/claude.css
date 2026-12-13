@@ -44,3 +44,21 @@
 .cc-foot kbd:first-child { margin-left: 0; }
 .cc-mode { color: #7fb0ff; white-space: nowrap; }
 .cc-mode i { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: #7fb0ff; vertical-align: 2px; }
+
+/* Claude Code's light theme */
+.cc.cc-light { --cc-bg: #ffffff; --cc-fg: #1f1f1f; --cc-dim: #737373; --cc-orange: #c96442; --cc-green: #2c7a39; --cc-red: #b3263c; --cc-line: #e4e4e4; }
+.cc-light .cc-hi, .cc-light .cc-tool b, .cc-light .cc-user, .cc-light .cc-me { color: #000; }
+.cc-light .cc-b { color: #000; }
+.cc-light .cc-b.ok { color: var(--cc-green); } .cc-light .cc-b.err { color: var(--cc-red); } .cc-light .cc-b.run { color: var(--cc-dim); }
+.cc-light .cc-user { background: #f1f1ef; }
+.cc-light .cc-o mark { color: #6b4a00; background: #fff0c2; }
+.cc-light .cc-more:hover { color: #000; }
+.cc-light .cc-more.has { text-decoration-color: #d39b00; }
+.cc-light .cc-d.add { background: #dcf3e1; } .cc-light .cc-d.del { background: #fbe1e4; }
+.cc-light .cc-in { border-color: #9a9a9a; } .cc-light .cc-in.off { border-color: var(--cc-line); }
+.cc-light .cc-ghost { color: #a6a6a6; }
+.cc-light .cc-caret { background: #1f1f1f; }
+.cc-light .cc-foot kbd { background: #efefef; color: #444; }
+.cc-light .cc-mode { color: #1f6bff; } .cc-light .cc-mode i { background: #1f6bff; }
+.cc-light { scrollbar-color: #d4d4d4 transparent; }
+.cc-light .cc-tx { scrollbar-color: #d4d4d4 transparent; }

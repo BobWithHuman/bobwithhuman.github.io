@@ -11,6 +11,7 @@ type Opts = {
   onStart?: (sc: Scenario) => void;
   keys?: () => boolean;                             // whether typing goes to this terminal now
   fast?: boolean;
+  theme?: "dark" | "light";                         // Claude Code's dark theme, or its light one
 };
 
 const GLYPHS = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
@@ -54,6 +55,7 @@ function diff(a: string[], b: string[]) {
 export function mountClaude(o: Opts) {
   const { root } = o;
   root.classList.add("cc");
+  if (o.theme === "light") root.classList.add("cc-light");
   root.innerHTML = `<div class="cc-tx"></div><div class="cc-in"></div><div class="cc-foot"><span class="cc-hint"></span><span class="cc-mode"><i></i></span></div>`;
   const tx = root.querySelector<HTMLElement>(".cc-tx")!, inp = root.querySelector<HTMLElement>(".cc-in")!, hint = root.querySelector<HTMLElement>(".cc-hint")!;
   let list = o.list, lang = o.lang, sel = 0, typed = 0, busy = false, run = 0, fast = !!o.fast;
@@ -179,6 +181,8 @@ export function mountClaude(o: Opts) {
   welcome(list[0].project); paint();
   return {
     pick, send: async () => { await fill(); await send(); },
+    // A session already in the record, drawn whole at once (opened from the app's list).
+    replay: async () => { const was = fast; fast = true; typed = list[sel].prompt.length; await send(); fast = was; },
     get busy() { return busy; }, get sel() { return sel; },
     // A new language: the same session index, its words in the other language.
     setList(next: Scenario[], nextLang: Lang = lang) { run++; busy = false; list = next; lang = nextLang; typed = 0; welcome(list[sel].project); paint(); },
